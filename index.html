@@ -25,15 +25,15 @@ button:disabled{opacity:.55;cursor:default}
 </style></head><body>
 <style>
 .band{padding-block:10px 4px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.top h1{font-size:20px}
-.link{padding:0;color:var(--link);font-weight:500}.back{padding:0;font-weight:500}
-.name{font-size:28px;margin-top:10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.top h1{font-size:24px}
+.link{padding:0;color:var(--link);font-weight:600}.back{padding:0;font-weight:600}
+.name{font-size:24px;margin-top:10px}
 .cap{margin:18px 0 0;color:var(--soft)}.name+.cap{margin-top:14px}
 .big{font-size:clamp(42px,13vw,58px);margin-top:2px;letter-spacing:-.035em}
 .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;font-size:14px;color:var(--soft)}.figs b{display:block;color:var(--ink);font-weight:600;font-size:16px}
 .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}.acts button,.wide{min-height:54px}.wide{width:100%}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 8px;min-height:44px}.bar h2{font-size:20px}.bar+.list{margin-top:0}
-.tabs{display:grid;grid-template-columns:1fr 1fr;margin:24px 0 0;border-bottom:1px solid var(--line)}.tabs button{border-radius:0;color:var(--soft);font-weight:500}.tabs [aria-selected=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -3px var(--blue)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;margin:24px 0 0;border-bottom:1px solid var(--line)}.tabs button{border-radius:0;color:var(--soft);font-weight:600}.tabs [aria-selected=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -3px var(--blue)}
 .end{margin:20px 0 32px;text-align:center}
 .list,.card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 4px 14px var(--sh)}.list{list-style:none;margin:16px 0;padding:0;overflow:hidden}.card{padding:18px 18px 20px;margin:16px 0}.card h2{font-size:20px}.card p{margin:6px 0 14px;color:var(--soft)}.card .wide+.wide{margin-top:10px}.card ol{margin:6px 0 0;padding-left:20px;color:var(--soft)}
 .list li+li{border-top:1px solid var(--line)}
@@ -50,12 +50,12 @@ button:disabled{opacity:.55;cursor:default}
 .hero::after{content:"";position:absolute;z-index:-1;right:20px;bottom:0;width:104px;height:104px;border-radius:50%;background:var(--sun);transform:translateY(calc(78% - var(--up)*62%))}
 .hero .big,.hero .figs{max-width:calc(100% - 118px)}.hero.wide2 .big{max-width:none}.hero small{display:block;font-size:14px;margin-top:6px;max-width:calc(100% - 118px)}
 nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:2}
-nav button{flex:1;max-width:180px;display:grid;justify-items:center;gap:2px;padding:6px;font-size:13px;font-weight:500;color:var(--soft)}nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button{flex:1;max-width:180px;display:grid;justify-items:center;gap:2px;padding:6px;font-size:14px;font-weight:600;color:var(--soft)}nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 nav [aria-current=page]{color:var(--link);font-weight:700}nav [aria-current=page] .fl0{fill:var(--sun)}
-.start{min-height:calc(100dvh - 120px);display:flex;flex-direction:column;justify-content:center;max-width:460px}.start img{width:92px;height:92px;border-radius:24px}.start h1{font-size:40px;margin-top:26px;letter-spacing:-.03em}.start p{font-size:19px;color:var(--soft);margin:8px 0 44px}.start .wide+.wide{margin-top:12px}
-.mon{display:flex;justify-content:space-between;gap:12px;margin:20px 0 -8px;font-size:15px;font-weight:600}.mon span{color:var(--soft);font-weight:400}
-.empty{padding:36px 0;max-width:34ch}.empty h2{font-size:26px;margin-bottom:8px}.empty p{margin:0 0 18px;color:var(--soft)}
-#note{margin:0;padding:10px 16px;background:#16243c;color:#fff;text-align:center;font-weight:500}
+.start{min-height:calc(100dvh - 120px);display:flex;flex-direction:column;justify-content:center;max-width:460px}.start img{width:92px;height:92px;border-radius:24px}.start h1{font-size:40px;margin-top:26px;letter-spacing:-.03em}.start p{font-size:16px;color:var(--soft);margin:8px 0 44px}.start .wide+.wide{margin-top:12px}
+.mon{display:flex;justify-content:space-between;gap:12px;margin:20px 0 -8px;font-size:16px;font-weight:600}.mon span{color:var(--soft);font-weight:400}
+.empty{padding:36px 0;max-width:34ch}.empty h2{font-size:24px;margin-bottom:8px}.empty p{margin:0 0 18px;color:var(--soft)}
+#note{margin:0;padding:10px 16px;background:#16243c;color:#fff;text-align:center;font-weight:600}
 #toast{position:fixed;z-index:3;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#16243c;color:#fff;border:1px solid #42587c;border-radius:12px;padding:6px 8px 6px 16px;width:max-content;max-width:calc(100% - 32px);min-height:48px}
 #toast button{color:#f8cf55}
 </style>
@@ -68,8 +68,8 @@ nav [aria-current=page]{color:var(--link);font-weight:700}nav [aria-current=page
 dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(520px,100%);max-width:100%;max-height:94dvh;margin:auto auto 0;border-radius:26px 26px 0 0;overflow-y:auto}
 @media(min-width:600px){dialog{margin:auto;border-radius:26px}}
 dialog::backdrop{background:#0a1428a6}
-form{padding:20px 16px 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}form h2{font-size:26px}
-label,.fl{display:block;font-weight:500;font-size:15px}
+form{padding:20px 16px 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}form h2{font-size:24px}
+label,.fl{display:block;font-weight:600;font-size:16px}
 .f{display:block;width:100%;height:48px;margin-top:5px;padding:0 12px;font-size:16px;font-weight:400;border:1.5px solid var(--line);border-radius:14px;background:var(--field);-webkit-appearance:none;appearance:none;text-align:left}
 .f::-webkit-date-and-time-value{text-align:left;margin:0}input.f{line-height:normal}
 .t5{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:6px}.t5 .f{padding:0 4px;text-align:center;text-align-last:center}
@@ -77,7 +77,7 @@ label,.fl{display:block;font-weight:500;font-size:15px}
 .now{font-size:14px;color:var(--link);padding:4px 0}
 .sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;background:var(--paid);padding:12px 14px;border-radius:10px}.sum b{font:700 24px/1.2 Figtree,sans-serif}
 .hint{margin:4px 0 0;font-size:14px;font-weight:400;color:var(--soft)}
-fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:500;font-size:15px}h3{font:700 20px/1.2 Figtree,sans-serif;margin:10px 0 -4px;padding-top:18px;border-top:1px solid var(--line)}.warn{background:var(--paid);border-radius:10px;padding:10px 14px;font-size:15px}.warn button{padding:0;color:var(--link);text-align:left}
+fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:600;font-size:16px}h3{font:700 20px/1.2 Figtree,sans-serif;margin:10px 0 -4px;padding-top:18px;border-top:1px solid var(--line)}.warn{background:var(--paid);border-radius:10px;padding:10px 14px;font-size:16px}.warn button{padding:0;color:var(--link);text-align:left}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:5px}
 .seg label{position:relative}.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 .seg span{display:grid;place-items:center;text-align:center;padding:4px 8px;line-height:1.25;min-height:48px;border:1.5px solid var(--line);border-radius:24px}
@@ -86,7 +86,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:500;font-size:
 .paper{background:#fff;color:#16243c;border-radius:12px;overflow:hidden;border:1px solid var(--line);--soft:#52637d;--line:#d9e5f3}
 .ph{background:#e9f1fa;padding:16px;display:flex;justify-content:space-between;gap:12px;font-size:14px}.ph b{display:block;font:700 24px/1.2 Figtree,sans-serif}.ph span:last-child{text-align:right}
 .pb{padding:14px 16px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.pb p{margin:0;font-size:14px;color:var(--soft)}.pb p b{display:block;font-size:16px;color:#16243c}.pb>small{color:var(--soft);font-size:14px}
-.pb .pr{display:flex;justify-content:space-between;gap:12px;font-size:15px}.pb .pt{color:#16243c;font-weight:600;font-size:18px}
+.pb .pr{display:flex;justify-content:space-between;gap:12px;font-size:16px}.pb .pt{color:#16243c;font-weight:600;font-size:20px}
 details.sec2{border-top:1px solid var(--line)}details.sec2+details.sec2{margin-top:-16px}details.sec2>summary{display:flex;align-items:center;gap:12px;list-style:none;min-height:52px;padding:8px 0;font-weight:600}summary::-webkit-details-marker{display:none}
 .sec2>summary span{flex:1;text-align:right;font-weight:400;font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sec2>summary::after{content:"";width:8px;height:8px;margin:-4px 3px 0 0;flex:none;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg)}.sec2[open]>summary::after{transform:rotate(-135deg);margin-top:4px}.sec2[open]>.stackf{padding-bottom:18px}
 .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.stackf{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
@@ -97,11 +97,11 @@ details.sec2{border-top:1px solid var(--line)}details.sec2+details.sec2{margin-t
 textarea.f{height:auto;min-height:84px;padding:10px 12px;resize:vertical}
 .pick{list-style:none;margin:0;padding:0;border:1.5px solid var(--line);border-radius:10px;max-height:44dvh;overflow-y:auto}
 .pick li+li{border-top:1px solid var(--line)}.pick .chk{padding:8px 12px}.pick .chk span{flex:1}.pick small{display:block;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chips button{border-radius:24px;border:1.5px solid var(--line);font-weight:500;font-size:15px;padding-inline:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chips button{border-radius:24px;border:1.5px solid var(--line);font-weight:600;font-size:16px;padding-inline:14px}
 .lines{list-style:none;margin:0;padding:0;max-height:38dvh;overflow-y:auto}.lines li>span:last-child{flex:none}.lines li{display:flex;gap:12px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}.lines small{display:block;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
 details.more{margin-top:-8px}summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
 </style>
-<style>.login.card{padding:22px 18px 12px;max-width:460px}.login h2{font-size:26px}.err,.card .err,.del{color:light-dark(#b3261e,#ffb4ab)}.login .row2{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}.login h2{font-size:26px}</style>
+<style>.login.card{padding:22px 18px 12px;max-width:460px}.login h2{font-size:24px}.err,.card .err,.del{color:light-dark(#b3261e,#ffb4ab)}.login .row2{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}.login h2{font-size:24px}</style>
 <dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate autocomplete="off"></form></dialog>
 <script src="config.js"></script><script src="lib/supabase.js"></script>
 <script>
@@ -180,18 +180,18 @@ function allInv(){const open=invoices.filter(i=>invPaid(i)<invTotal(i)),t=open.f
   return page('Invoices',invoices.length?`${t?`<p class="cap" style="margin:0">Sent and not fully paid: <b>${money(t)}</b></p>`:''}${invItems(invoices,true)}`:`<div class="empty"><h2>No invoices yet</h2><p>Open a client, then Invoices. Choose one day or a whole month, and it becomes one invoice.</p><button class="pri" data-tab2="">Go to clients</button></div>`)}
 const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone;
 let ask=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(location.hash==='#profile')render()});
-const copyBtn=k=>`<button class="${k} wide" data-do="copy">${canShare?'Send Excel to my email':'Save Excel copy'}</button>`;
+const copyBtn=k=>`<button class="${k} wide" data-do="copy">Send Excel file to my email</button>`;
 // remind once a week, counting from the last copy or the first record
 const copyDue=()=>{const k=lsGet('copy-'+user),t=k?+dObj(k):Math.min(...entries.map(e=>e.made||Date.now()));return entries.length>0&&Date.now()-t>7*864e5};
 let copyFile=null;
 async function sendCopy(b){const t=b.textContent;b.disabled=true;b.textContent='Preparing…';
   try{copyFile??=new File([await build({who:''})],`Good Days Pay ${today()}.xlsx`,{type:TYPE.xlsx});
-    if(canShare)await navigator.share({files:[copyFile],title:copyFile.name});else await saveFile({filename:copyFile.name,data:copyFile});
-    copyFile=null;lsSet('copy-'+user,today());render();toast(canShare?'Copy handed to your app':'Saved to your downloads')
+    if(canShare)await navigator.share({files:[copyFile],title:copyFile.name});else{await saveFile({filename:copyFile.name,data:copyFile});location.href=mailUrl('Other',mail,copyFile.name.replace('.xlsx',''),'Attach the Excel file that was just saved to your downloads, then send.')}
+    copyFile=null;lsSet('copy-'+user,today());render();toast(canShare?'Copy handed to your app':'Saved to your downloads. Attach it to the email that opens.')
   }catch(e){b.disabled=false;b.textContent=copyFile&&e.name!=='AbortError'?'Ready. Tap once more':t;if(!copyFile)toast('Couldn’t make the Excel file. Check your connection.');if(e.name==='AbortError')copyFile=null}}
 const profile=()=>page('Profile',`<section class="card"><h2>My details</h2><p>${biz?.name?esc(biz.name)+(biz.abn?', ABN '+esc(abnFmt(biz.abn)):''):'Your name, ABN and bank details for invoices.'}</p><button class="sec wide" data-do="biz">${biz?'Edit':'Add'} my details</button></section>
   ${standalone()?'':`<section class="card"><h2>Put it on your home screen</h2>${ask?'<p>It opens like an app, with nothing to download.</p><button class="sec wide" data-do="install">Add to home screen</button>':iOS?'<ol><li>Open this page in Safari and tap Share.</li><li>Choose Add to Home Screen.</li><li>Open it from the new icon and log in once.</li></ol>':'<p style="margin-bottom:0">On your phone, open this page, tap the browser menu and choose Add to Home screen.</p>'}</section>`}
-  ${entries.length?`<section class="card"><h2>Keep a copy</h2><p>${lsGet('copy-'+user)?'Last copy on this device: '+dy(lsGet('copy-'+user))+'.':'No copy saved on this device yet.'} Every client is on one Excel sheet.</p>${copyBtn('pri')}<button class="sec wide" data-do="export">Choose clients or dates</button></section>`:''}
+  ${entries.length?`<section class="card"><h2>Keep a copy</h2><p>${lsGet('copy-'+user)?'Last copy on this device: '+dy(lsGet('copy-'+user))+'.':'No copy saved on this device yet.'} Every client is on one Excel sheet. ${canShare?`Tap the button, choose your email app and send it to ${esc(mail)}.`:'Your email opens; attach the saved file.'}</p>${copyBtn('pri')}<button class="sec wide" data-do="export">Choose clients or dates</button></section>`:''}
   <section class="card"><h2>Account</h2><p style="overflow-wrap:anywhere">${esc(mail)}</p><button class="sec wide" data-do="signout">Log out</button></section>`);
 function invList(c){
   const a=invoices.filter(i=>i.client===c.id).sort((a,b)=>b.made-a.made);if(!a.length)return'<div class="empty" style="padding-top:12px"><h2>No invoices yet</h2><p>Choose one day or a whole month, and it becomes one invoice.</p></div>';
@@ -453,10 +453,12 @@ const toOf=c=>({name:c.name,address:c.address||c.billTo||'',email:c.email||'',ph
 // Built-in PDF fonts cover Latin text only, so any other script (Korean, for example) is drawn as a sharp image of the text.
 const cx=document.createElement('canvas').getContext('2d'),latin=s=>/^[\x20-\xff]*$/.test(s);
 const tidy=s=>String(s??'').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\u2026/g,'...').replace(/[\u00a0\u202f\t]/g,' ');
+const fonts={},pdfFont=n=>fonts[n]??=fetch(`fonts/figtree-${n}.ttf`).then(q=>{if(!q.ok)throw{code:'lib'};return q.arrayBuffer()}).then(b=>{const u=new Uint8Array(b);let t='';for(let k=0;k<u.length;k+=8192)t+=String.fromCharCode(...u.subarray(k,k+8192));return btoa(t)}).catch(e=>{delete fonts[n];throw e});
 async function makePdf(i,c){
-  await loadPdf();const P=new jspdf.jsPDF({unit:'pt',format:'a4',compress:true}),L=48,R=547,INK='#16243c',GREY='#5b6469',SOFT='#52637d';
+  const[,...ttf]=await Promise.all([loadPdf(),pdfFont('regular'),pdfFont('bold')]);const P=new jspdf.jsPDF({unit:'pt',format:'a4',compress:true}),L=48,R=547,INK='#16243c',GREY='#5b6469',SOFT='#52637d';
+  ['normal','bold'].forEach((w,k)=>{P.addFileToVFS(w+'.ttf',ttf[k]);P.addFont(w+'.ttf','Figtree',w)});
   const fr=(i.sentDate?i.from:biz)||{},to=i.sentDate?i.to:toOf(c),lines=invLines(i);let y=0;
-  const set=(z,b)=>{P.setFont('helvetica',b?'bold':'normal');P.setFontSize(z);cx.font=`${b?600:400} ${z*4}px Figtree,"Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans KR",sans-serif`};
+  const set=(z,b)=>{P.setFont('Figtree',b?'bold':'normal');P.setFontSize(z);cx.font=`${b?600:400} ${z*4}px Figtree,"Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans KR",sans-serif`};
   const wid=(s,z,b)=>{set(z,b);return latin(s)?P.getTextWidth(s):cx.measureText(s).width/4};
   const T=(s,x,yy,z=10,{b,right,color=INK}={})=>{s=tidy(s);if(!s)return;const w=wid(s,z,b);if(right)x-=w;
     if(latin(s)){P.setTextColor(color);P.text(s,x,yy);return}
@@ -534,7 +536,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset,c=cur();
   if(d.go){tab='rec';location.hash='client-'+d.go;return}
   if(d.edit){const x=entries.find(k=>k.id===d.edit);if(x)open(x.kind,x.client,x.id);return}
-  if(d.inv){const i=invoices.find(k=>k.id===d.inv);if(i){open('inv',i.client,i.id);loadPdf().catch(()=>{})}return}
+  if(d.inv){const i=invoices.find(k=>k.id===d.inv);if(i){open('inv',i.client,i.id);loadPdf().catch(()=>{});pdfFont('regular').catch(()=>{});pdfFont('bold').catch(()=>{})}return}
   if('sel'in d){for(const k of document.querySelectorAll('[data-m]'))k.checked=d.sel!=='none'&&k.dataset.m.startsWith(d.sel);reSum();sum();return}
   if(d.tab){tab=d.tab;render();$('view').querySelector(`[data-tab=${tab}]`)?.focus({preventScroll:true});return}
   if(d.now){$('form').elements[d.now].value=now5();syncT();sum();return}
