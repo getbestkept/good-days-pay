@@ -180,18 +180,17 @@ function allInv(){const open=invoices.filter(i=>invPaid(i)<invTotal(i)),t=open.f
   return page('Invoices',invoices.length?`${t?`<p class="cap" style="margin:0">Sent and not fully paid: <b>${money(t)}</b></p>`:''}${invItems(invoices,true)}`:`<div class="empty"><h2>No invoices yet</h2><p>Open a client, then Invoices. Choose one day or a whole month, and it becomes one invoice.</p><button class="pri" data-tab2="">Go to clients</button></div>`)}
 const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone;
 let ask=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(location.hash==='#profile')render()});
-const copyBtn=k=>`<button class="${k} wide" data-do="copy">Send Excel file to my email</button>`;
+const copyBtn=k=>`<button class="${k} wide" data-do="copy">Export Excel file</button>`;
 // remind once a week, counting from the last copy or the first record
 const copyDue=()=>{const k=lsGet('copy-'+user),t=k?+dObj(k):Math.min(...entries.map(e=>e.made||Date.now()));return entries.length>0&&Date.now()-t>7*864e5};
 let copyFile=null;
 async function sendCopy(b){const t=b.textContent;b.disabled=true;b.textContent='Preparing…';
   try{copyFile??=new File([await build({who:''})],`Good Days Pay ${today()}.xlsx`,{type:TYPE.xlsx});
-    if(canShare)await navigator.share({files:[copyFile],title:copyFile.name});else{await saveFile({filename:copyFile.name,data:copyFile});location.href=mailUrl('Other',mail,copyFile.name.replace('.xlsx',''),'Attach the Excel file that was just saved to your downloads, then send.')}
-    copyFile=null;lsSet('copy-'+user,today());render();toast(canShare?'Copy handed to your app':'Saved to your downloads. Attach it to the email that opens.')
+    await saveFile({filename:copyFile.name,data:copyFile});copyFile=null;lsSet('copy-'+user,today());render();toast('Excel file exported')
   }catch(e){b.disabled=false;b.textContent=copyFile&&e.name!=='AbortError'?'Ready. Tap once more':t;if(!copyFile)toast('Couldn’t make the Excel file. Check your connection.');if(e.name==='AbortError')copyFile=null}}
 const profile=()=>page('Profile',`<section class="card"><h2>My details</h2><p>${biz?.name?esc(biz.name)+(biz.abn?', ABN '+esc(abnFmt(biz.abn)):''):'Your name, ABN and bank details for invoices.'}</p><button class="sec wide" data-do="biz">${biz?'Edit':'Add'} my details</button></section>
   ${standalone()?'':`<section class="card"><h2>Put it on your home screen</h2>${ask?'<p>It opens like an app, with nothing to download.</p><button class="sec wide" data-do="install">Add to home screen</button>':iOS?'<ol><li>Open this page in Safari and tap Share.</li><li>Choose Add to Home Screen.</li><li>Open it from the new icon and log in once.</li></ol>':'<p style="margin-bottom:0">On your phone, open this page, tap the browser menu and choose Add to Home screen.</p>'}</section>`}
-  ${entries.length?`<section class="card"><h2>Keep a copy</h2><p>${lsGet('copy-'+user)?'Last copy on this device: '+dy(lsGet('copy-'+user))+'.':'No copy saved on this device yet.'} Every client is on one Excel sheet. ${canShare?`Tap the button, choose your email app and send it to ${esc(mail)}.`:'Your email opens; attach the saved file.'}</p>${copyBtn('pri')}<button class="sec wide" data-do="export">Choose clients or dates</button></section>`:''}
+  ${entries.length?`<section class="card"><h2>Keep a copy</h2><p>${lsGet('copy-'+user)?'Last copy on this device: '+dy(lsGet('copy-'+user))+'.':'No copy saved on this device yet.'} Every client is on one Excel sheet.</p>${copyBtn('pri')}<button class="sec wide" data-do="export">Choose clients or dates</button></section>`:''}
   <section class="card"><h2>Account</h2><p style="overflow-wrap:anywhere">${esc(mail)}</p><button class="sec wide" data-do="signout">Log out</button></section>`);
 function invList(c){
   const a=invoices.filter(i=>i.client===c.id).sort((a,b)=>b.made-a.made);if(!a.length)return'<div class="empty" style="padding-top:12px"><h2>No invoices yet</h2><p>Choose one day or a whole month, and it becomes one invoice.</p></div>';
@@ -413,7 +412,7 @@ const TYPE={pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedoc
 // iPhone home-screen apps save files through the share sheet; everything else downloads them
 async function saveFile({filename,data}){
   const f=new File([data],filename,{type:TYPE[filename.split('.').pop()]});
-  if(iOS&&canShare){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  if(iOS&&canShare&&standalone()){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a'),u=URL.createObjectURL(f);a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 const libs={},load=u=>libs[u]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/'+u;s.onload=ok;s.onerror=()=>{delete libs[u];s.remove();no({code:'lib'})};document.head.append(s)});
 const loadLib=()=>load('exceljs.min.js'),loadPdf=()=>load('jspdf.umd.min.js');
@@ -433,12 +432,14 @@ async function build({who,from,to}){
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Work hours',{views:[{state:'frozen',xSplit:1,ySplit:2}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
   const n=rows.length+2,vals=rows.map(r=>cols.map(c=>c[2](r))),at=h=>cols.findIndex(c=>c[0]===h),L=i=>ws.getColumn(i+1).letter;
   const tot=ws.getRow(1);tot.getCell(1).value='Total of rows shown';
-  for(const h of['Hours','Travel','GST','Earned','Received']){const i=at(h);tot.getCell(i+1).value={formula:`SUBTOTAL(109,${L(i)}3:${L(i)}${n})`,result:vals.reduce((s,v)=>s+(v[i]||0),0)}}
-  if(!from&&!to){const e=at('Earned'),p=at('Received'),i=at('Balance');tot.getCell(i+1).value={formula:`${L(e)}1-${L(p)}1`,result:tot.getCell(e+1).value.result-tot.getCell(p+1).value.result}}
+  const add=i=>vals.reduce((s,v)=>s+(v[i]||0),0);
+  for(const h of['Hours','Travel','GST','Earned','Received']){const i=at(h);tot.getCell(i+1).value={formula:`SUBTOTAL(109,${L(i)}3:${L(i)}${n})`,result:add(i)}}
+  if(!from&&!to){const e=at('Earned'),p=at('Received'),i=at('Balance');tot.getCell(i+1).value={formula:`${L(e)}1-${L(p)}1`,result:add(e)-add(p)}}
   ws.getRow(2).values=cols.map(c=>c[0]);for(const v of vals)ws.addRow(v);
   cols.forEach((c,i)=>{const k=ws.getColumn(i+1);k.width=c[1];if(c[3])k.numFmt=c[3]});
   tot.font={bold:true};ws.getRow(2).eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF16243C'}}});
   ws.autoFilter={from:{row:2,column:1},to:{row:n,column:cols.length}};
+  ws.eachRow(q=>q.eachCell(c=>{const v=c.value?.formula?c.result:c.value;if(typeof v==='number'&&!Number.isFinite(v)||v instanceof Date&&isNaN(v))throw new Error('bad cell '+c.address)}));
   return wb.xlsx.writeBuffer()}
 async function exportX(v){
   const b=$('save');b.disabled=true;b.textContent='Preparing…';
