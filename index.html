@@ -92,6 +92,8 @@ details.sec2{border-top:1px solid var(--line)}details.sec2+details.sec2{margin-t
 .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.stackf{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .cf{display:flex;gap:8px;margin-top:8px}.cf .f{margin:0}.cf button{padding-inline:10px;color:var(--link)}
 .err{margin:0;font-weight:600}
+.warn.hd>button{flex:none}.warn.hd>span{flex:1}
+.tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:14px;font-weight:600;background:var(--paid);color:var(--ink)}.tag.ok{background:light-dark(#d8efdf,#1d4a33);color:light-dark(#14532d,#c9f2d8)}
 .btns{display:flex;gap:10px}.btns button{flex:1;min-height:50px}
 
 textarea.f{height:auto;min-height:84px;padding:10px 12px;resize:vertical}
@@ -99,7 +101,7 @@ textarea.f{height:auto;min-height:84px;padding:10px 12px;resize:vertical}
 .pick li+li{border-top:1px solid var(--line)}.pick .chk{padding:8px 12px}.pick .chk span{flex:1}.pick small{display:block;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chips button{border-radius:24px;border:1.5px solid var(--line);font-weight:600;font-size:16px;padding-inline:14px}
 .lines{list-style:none;margin:0;padding:0;max-height:38dvh;overflow-y:auto}.lines li>span:last-child{flex:none}.lines li{display:flex;gap:12px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}.lines small{display:block;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
-details.more{margin-top:-8px}summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
+.asked{background:var(--paid);border-radius:14px;padding:14px;gap:12px}details.more{margin-top:-8px}summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
 </style>
 <style>.login.card{padding:22px 18px 12px;max-width:460px}.login h2{font-size:24px}.err,.card .err,.del{color:light-dark(#b3261e,#ffb4ab)}.login .row2{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}.login h2{font-size:24px}</style>
 <dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate autocomplete="off"></form></dialog>
@@ -148,6 +150,7 @@ const invLines=i=>i.sentDate?i.lines:entries.filter(e=>i.items.includes(e.id)).s
 const invTotal=i=>invLines(i).reduce((t,l)=>t+l.amount,0);
 const invPaid=i=>entries.reduce((t,e)=>t+(e.kind==='pay'&&e.invoice===i.id?e.amount:0),0);
 const invSent=i=>i.sentDate?`Sent ${dy(i.sentDate)}, ${tm(i.sentTime)}`:'Not sent yet';
+const sentTag=i=>`<span class="tag ${i.sentDate?'ok':''}">${i.sentDate?'Sent':'Not sent'}</span>`;
 const invState=i=>{const t=invTotal(i),p=invPaid(i);return p&&p>=t?'Paid':p?money(p)+' paid':'Unpaid'};
 // Tom Smith on 1 Dec 2026 gives TS261201; company endings such as Ltd are left out.
 const initials=c=>{if(c.prefix)return c.prefix;const w=c.name.replace(/\b(ltd|limited)\b\.?/gi,'').match(/[\p{L}\p{N}]+/gu)||['INV'];return(w.length>1?w.slice(0,3).map(k=>k[0]).join(''):w[0].slice(0,2)).toUpperCase()};
@@ -196,14 +199,14 @@ function invList(c){
   const a=invoices.filter(i=>i.client===c.id).sort((a,b)=>b.made-a.made);if(!a.length)return'<div class="empty" style="padding-top:12px"><h2>No invoices yet</h2><p>Choose one day or a whole month, and it becomes one invoice.</p></div>';
   return invItems(a)}
 function invItems(a,who){a=[...a].sort((x,y)=>y.made-x.made);
-  const li=i=>{const n=invLines(i);return`<li><button class="row" data-inv="${esc(i.id)}"><span><b>${who?esc((i.sentDate?i.to:clients.find(c=>c.id===i.client))?.name||''):esc(i.number)}</b><small>${who?esc(i.number)+'. ':''}${esc(invSent(i))}</small><small>${n.length?`${esc(dl(n[0].date,{day:'numeric',month:'short'}))}${n.at(-1).date!==n[0].date?' to '+esc(dl(n.at(-1).date,{day:'numeric',month:'short'})):''}`:''}</small></span><span class="r"><span class="amt">${money(invTotal(i))}</span><small>${invState(i)}</small></span></button></li>`};
+  const li=i=>{const n=invLines(i);return`<li><button class="row" data-inv="${esc(i.id)}"><span><b>${who?esc((i.sentDate?i.to:clients.find(c=>c.id===i.client))?.name||''):esc(i.number)}</b><small>${sentTag(i)}${i.sentDate?' '+esc(dy(i.sentDate))+', '+esc(tm(i.sentTime)):''}</small>${who?`<small>${esc(i.number)}</small>`:''}<small>${n.length?`${esc(dl(n[0].date,{day:'numeric',month:'short'}))}${n.at(-1).date!==n[0].date?' to '+esc(dl(n.at(-1).date,{day:'numeric',month:'short'})):''}`:''}</small></span><span class="r"><span class="amt">${money(invTotal(i))}</span><small>${invState(i)}</small></span></button></li>`};
   return`<ul class="list">${a.map(li).join('')}</ul>`}
 function clientView(c){
   const l=ledger(c.id),g=[];
   for(const r of [...l.rows].reverse()){const k=r.x.date.slice(0,7);if(g.at(-1)?.k!==k)g.push({k,r:[],m:0});g.at(-1).r.push(r);if(r.x.kind!=='pay')g.at(-1).m+=worked(r.x)}
   const works=l.rows.some(r=>r.x.kind==='work'),tabs=biz?.invoices!==false&&works,t=tabs&&tab==='inv';
   const line=({x,bal})=>{const pay=x.kind==='pay',extra=pay?[x.note]:[[x.place,x.travel&&'Travel '+money(x.travel),x.gst==='add'&&'GST '+money(gstOf(x)),x.gst==='free'&&'GST-free'].filter(Boolean).join(', '),x.category,x.description,...customs(x).map(o=>o.label+': '+o.value)];
-    const more=[...(!pay&&x.rate!==c.rate?[money(x.rate)+'/h']:[]),...extra,(pay?invoices.find(i=>i.id===x.invoice):invOf(x.id))?.number].filter(Boolean).join(' · ');
+    const more=[...(!pay&&x.rate!==c.rate?[money(x.rate)+'/h']:[]),...extra,(k=>k&&k.number+(pay?'':k.sentDate?', sent':', not sent'))(pay?invoices.find(i=>i.id===x.invoice):invOf(x.id))].filter(Boolean).join(' · ');
     return`<li><button class="row ${pay?'pay':''}" data-edit="${esc(x.id)}"><span><b>${esc(dl(x.date))}</b><small>${pay?'Payment, '+esc(x.method.toLowerCase()):`${esc(tm(x.start))} to ${esc(tm(x.end))}`}</small>${more?`<small class="one">${esc(more)}</small>`:''}</span><span class="r"><span class="amt">${pay?'−'+money(x.amount):money(earned(x))}</span><small>${pay?esc(tm(x.time)):dur(worked(x))}</small><small>Balance ${money(bal)}</small></span></button></li>`};
   return`<div class="band"><div class="wrap"><div class="top"><button class="back link" data-do="home">‹ Clients</button><button class="link" data-do="settings">Settings</button></div>
   <section class="hero" style="--up:${l.e?Math.min(1,l.p/l.e).toFixed(2):0}"><h1 class="name">${esc(c.name)}</h1><p class="cap">${l.bal<0?'Paid ahead':'Balance owing'}</p><p class="big">${money(Math.abs(l.bal))}</p>
@@ -299,18 +302,19 @@ function open(type,clientId,id,vals,pre){
     <label class="chk"><input type="checkbox" id="f-detail" name="detail" ${v.detail?'checked':''}>Show category, description and other fields</label><label class="chk"><input type="checkbox" id="f-showBal" name="showBal" ${v.showBal?'checked':''}>Show total balance to pay, including other unpaid invoices</label>${area('note','Message on the invoice (optional)',v.note,'Thank you')}`,!!vals)}${foot('',x?'Save':'Create invoice')}`;
   }else if(type==='inv'){
     const due=invTotal(x)-invPaid(x);
-    h=`<div class="hd"><div><h2 id="dt">${esc(x.number)}</h2><p class="hint">${esc(invSent(x))}, ${invState(x).toLowerCase()}</p></div><button type="button" class="link" data-do="cancel">Close</button></div>${x.sentDate?'':needBiz()}
+    h=`<div class="hd"><div><h2 id="dt">${esc(x.number)}</h2><p class="hint">${sentTag(x)} ${x.sentDate?esc(dy(x.sentDate))+', '+esc(tm(x.sentTime))+'. ':''}${invState(x)}</p></div><button type="button" class="link" data-do="cancel">Close</button></div>${x.sentDate?'':needBiz()}
+    ${pre?.asked&&!x.sentDate?'<div class="asked stackf"><b>Did the email go?</b><button class="pri wide" id="save">Yes, mark as sent</button><p class="hint" style="margin:-6px 0 0">If not, tap Email to client to try again.</p></div>':''}
     ${paper(x,x.sentDate?x.to:c)}<p class="err" id="err" role="alert" hidden></p>
-    ${`<button type="button" class="${x.sentDate?'sec':'pri'} wide" data-do="mail">${x.sentDate?'Email again':'Email to client'}</button>`}
+    ${`<button type="button" class="${x.sentDate||pre?.asked?'sec':'pri'} wide" data-do="mail">${x.sentDate?'Email again':'Email to client'}</button>`}
     <div class="btns"><button type="button" class="sec" id="pdf" data-do="pdf">Save PDF</button>${due>0?'<button type="button" class="sec" data-do="payinv">Add payment</button>':''}</div>
-    ${x.sentDate?'':'<div><button class="sec wide" id="save">Mark as sent now</button><p class="hint">Tap this once the email has gone. It records the date and time.</p></div>'}
+    ${x.sentDate||pre?.asked?'':'<div><button class="sec wide" id="save">Mark as sent now</button><p class="hint">Tap this once the email has gone. It records the date and time.</p></div>'}
     ${fold('More',x.sentDate?'Sent time, undo, delete':'Edit, delete',(x.sentDate?`<div class="two">${inp('sentDate','Date sent',x.sentDate,'type="date"')}${inp('sentTime','Time sent',x.sentTime,'type="time"')}</div><button class="sec" id="save">Save sent time</button><button type="button" class="sec" data-do="unsend">Undo sent, so it can be edited</button>`
       :'<button type="button" class="sec" data-do="editinv">Edit invoice</button>')+'<button type="button" class="del" data-do="delete">Delete invoice</button>',false)}`;
   }else if(type==='mail'){
     h=`<h2 id="dt">Email invoice</h2>${canShare?segs('how',[['file','PDF'],['link','Link'],['both','Both']],lsGet('how')||'file','Send as').replace('class="seg"','class="seg" style="grid-template-columns:repeat(3,1fr)"'):segs('how',[['link','Link to the PDF'],['file','Attach it myself']],'link','Send as')}<div id="g-to">${inp('to','To',c.email||'','type="email" maxlength="120"')}</div>${inp('subject','Subject',`${titleOf(invLines(x))} ${x.number}${(x.sentDate?x.from:biz)?.name?' from '+(x.sentDate?x.from:biz).name:''}`,'maxlength="150"')}
     <label for="f-body">Message<textarea class="f" id="f-body" name="body" maxlength="4000" style="min-height:190px">${esc(mailText(x,form.url=linkFor(x)))}</textarea></label>
     ${MAILS.length?`<div id="g-app2">${segs('app',MAILS.map(k=>[k,k]),MAILS.includes(lsGet('mail'))?lsGet('mail'):'Gmail','Open in').replace('class="seg"','class="seg" style="grid-template-columns:repeat(3,1fr)"')}</div>`:''}
-    ${canShare&&c.email?`<div id="g-copy" class="warn hd" style="align-items:center"><span style="overflow-wrap:anywhere">Send to<br><b>${esc(c.email)}</b></span><button type="button" data-do="copyto">Copy</button></div>`:''}<p class="hint" id="howHint" style="margin:-4px 0"></p>${foot('','Open email')}`;
+    ${canShare&&c.email?`<div id="g-copy" class="warn hd" style="align-items:center"><span style="overflow-wrap:anywhere">Send to<br><b>${esc(c.email)}</b></span><button type="button" data-do="copyto">Copy</button></div>`:''}${canShare&&iOS?`<div id="g-copym" class="warn hd" style="align-items:center"><span>Gmail joins the lines of the message. For neat spacing, copy it and paste it in Gmail.</span><button type="button" data-do="copymsg">Copy</button></div>`:''}<p class="hint" id="howHint" style="margin:-4px 0"></p>${foot('','Open email')}`;
   }else{
     h=`<h2 id="dt">Export to Excel</h2><label for="f-who">Client<select class="f" id="f-who" name="who"><option value="">All clients</option>${[...clients].sort((a,b)=>a.name.localeCompare(b.name)).map(k=>`<option value="${esc(k.id)}" ${k.id===clientId?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>
     <div><div class="two">${inp('from','From (optional)','','type="date"')}${inp('to','To (optional)','','type="date"')}</div><p class="hint">Leave the dates empty for everything. All clients go on one sheet, ready to filter.</p></div>${foot('','Export')}`;
@@ -329,7 +333,7 @@ const picked=()=>[...document.querySelectorAll('[data-m]')].filter(e=>e.checked)
 const pickedDates=()=>entries.filter(e=>picked().includes(e.id)).map(e=>e.date);
 // show only the fields that the current choices need
 function shape(){const t=form?.type,v=t&&values(),sh=(i,on)=>{const e=$(i);if(e)e.hidden=!on};
-  if(t==='mail'){const L=v.how!=='file',share=v.how!=='link'&&canShare;sh('g-to',!share);sh('g-app2',!share);sh('g-copy',share);$('save').textContent=share?'Choose email app':'Open email';
+  if(t==='mail'){const L=v.how!=='file',share=v.how!=='link'&&canShare;sh('g-to',!share);sh('g-app2',!share);sh('g-copy',share);sh('g-copym',share);$('save').textContent=share?'Choose email app':'Open email';
     $('howHint').textContent=v.how==='both'?'Next, tap Gmail, Outlook or Mail. The PDF is attached and the link is in the message. Anyone who has the link can open this invoice.':L?'Anyone who has the link can open this invoice. Deleting the invoice turns the link off.':canShare?'Next, tap Gmail, Outlook or Mail. The PDF is attached and the message goes with it. You add who it goes to.':'The PDF is saved to your downloads. Attach it in the email window before you send.';
     const b=$('f-body'),x=invoices.find(i=>i.id===form.id),T=[mailText(x),mailText(x,form.url),mailText(x,form.url,true)];if(T.includes(b.value))b.value=T[!L?0:v.how==='both'?2:1]}
   if(t==='client')sh('g-ct',v.travel);
@@ -526,10 +530,10 @@ async function sendMail(v,id,c){
   if(L&&!f.up){const q=await sb.storage.from('invoices').upload(f.url.split('/public/invoices/')[1],f.file,{contentType:TYPE.pdf}).catch(error=>({error}));if(q.error){tabW?.close();back();if(form===f)fail('Couldn’t create the link, so nothing was opened. Check your connection and try again.');return}f.up=true}
   if(form!==f){tabW?.close();return}
   if(canShare)lsSet('how',v.how);
-  if(share){try{await navigator.share({files:[f.file],title:v.subject,text:v.body})}catch(e){back();if(form===f&&e.name!=='AbortError')fail('The PDF is ready. Tap the button once more.');return}}
+  if(share){try{await navigator.share({files:[f.file],title:v.subject,text:iOS?v.body.replace(/([^\s])\n/g,'$1 \n'):v.body})}catch(e){back();if(form===f&&e.name!=='AbortError')fail('The PDF is ready. Tap the button once more.');return}}
   else{if(v.app)lsSet('mail',v.app);const u=mailUrl(v.app,v.to,v.subject,v.body);if(tabW)tabW.location=u;if(!L)await saveFile({filename:f.file.name,data:f.file});if(!tabW)location.href=u}
   if(!share&&!c.email){const{id:k,...d}=c;db.doc('clients/'+k).set({...d,email:v.to}).catch(()=>{})}
-  if(form!==f)return;open('inv',c.id,id);toast(i.sentDate?'Finish sending in your email app':'Once it has gone, tap Mark as sent now')}
+  if(form!==f)return;open('inv',c.id,id,undefined,{asked:1});if(i.sentDate)toast('Finish sending in your email app')}
 async function unsend(b){const{lines,from,to,balance,sentDate,sentTime,id,...d}=invoices.find(k=>k.id===form.id),c=form.clientId;b.disabled=true;if(await put('invoices',id,d))open('inv',c,id);else b.disabled=false}
 
 /* ---------- events ---------- */
@@ -544,7 +548,7 @@ document.addEventListener('click',e=>{
   if(d.full){$('form').elements.amount.value=plain(+d.full);return}
   if(b.id==='toastUndo'){$('toast').hidden=true;undo?.();return}
   if('tab2'in d){location.hash=d.tab2;return}
-  switch(d.do){case'install':ask.prompt();ask.userChoice.then(()=>{ask=null;render()});break;case'copyto':navigator.clipboard.writeText(clients.find(k=>k.id===form.clientId).email).then(()=>b.textContent='Copied',()=>fail('Couldn’t copy. Press and hold the address instead.'));break;case'copy':sendCopy(b);break;case'google':withGoogle(b);break;case'join':case'enter':login(d.do);break;case'hello':hello();break;case'home':location.hash='';break;case'signout':signOut();break;case'forgot':forgot();break;case'client':open('client');break;case'settings':open('client',c.id);break;case'work':case'pay':open(d.do,c.id);break;
+  switch(d.do){case'install':ask.prompt();ask.userChoice.then(()=>{ask=null;render()});break;case'copyto':navigator.clipboard.writeText(clients.find(k=>k.id===form.clientId).email).then(()=>b.textContent='Copied',()=>fail('Couldn’t copy. Press and hold the address instead.'));break;case'copy':sendCopy(b);break;case'google':withGoogle(b);break;case'copymsg':navigator.clipboard.writeText($('f-body').value).then(()=>b.textContent='Copied',()=>fail('Couldn’t copy. Press and hold the message instead.'));break;case'join':case'enter':login(d.do);break;case'hello':hello();break;case'home':location.hash='';break;case'signout':signOut();break;case'forgot':forgot();break;case'client':open('client');break;case'settings':open('client',c.id);break;case'work':case'pay':open(d.do,c.id);break;
    case'biz':open('biz');break;case'invoice':open('invoice',c.id);break;
    case'bizback':open('biz',undefined,undefined,undefined,{back:{type:form.type,clientId:form.clientId,id:form.id,vals:form.type==='invoice'?{v:values(),newId:form.newId}:undefined}});break;
    case'mail':open('mail',form.clientId,form.id);break;
