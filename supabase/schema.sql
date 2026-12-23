@@ -56,3 +56,5 @@ create policy "own receipts: see" on storage.objects for select to authenticated
   using (bucket_id = 'receipts' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "own receipts: delete" on storage.objects for delete to authenticated
   using (bucket_id = 'receipts' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Invoice opens, phone notifications and payment reminders: see migrations/ for the full definitions, and functions/hub for the server.

@@ -98,7 +98,10 @@ details.sec2{border-top:1px solid var(--line)}details.sec2+details.sec2{margin-t
 .bars{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}.bars li{display:grid;grid-template-columns:1fr auto;gap:4px 12px}.bars i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--blue)}
 .rcp{display:block;width:100%;max-height:260px;object-fit:contain;background:var(--field);border:1px solid var(--line);border-radius:14px}.filebtn{display:grid;place-items:center;min-height:50px;border-radius:14px;color:var(--link);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--line);position:relative;cursor:pointer}.filebtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.filebtn:focus-within{outline:3px solid var(--link);outline-offset:2px}
 .warn.hd>button{flex:none}.warn.hd>span{flex:1}
-.tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:14px;font-weight:700;background:var(--paid);color:var(--ink)}.tag.ok{background:light-dark(#d8efdf,#1d4a33);color:light-dark(#14532d,#c9f2d8)}
+.tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:14px;font-weight:700;background:var(--paid);color:var(--ink)}.tag.bad{background:light-dark(#fbe0dc,#5a231d);color:light-dark(#8c1d14,#ffd3cc)}.tag.see{background:light-dark(#d9e6fb,#23407a);color:light-dark(#1d4487,#d6e4ff)}.tag.snt{background:light-dark(#e6ebf2,#2a3a57);color:var(--ink)}
+.steps{list-style:none;margin:0;padding:0}.steps li{position:relative;padding:0 0 14px 34px}.steps li::before{content:"";position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:var(--card);box-sizing:border-box}.steps li.on::before{background:var(--sun);border-color:var(--sun)}.steps li.bad::before{background:light-dark(#b3261e,#ffb4ab);border-color:light-dark(#b3261e,#ffb4ab)}.steps li:not(:last-child)::after{content:"";position:absolute;left:9px;top:24px;bottom:0;width:2px;background:var(--line)}.steps li:last-child{padding-bottom:0}.steps b{display:block;line-height:1.5}.steps small{display:block;font-size:14px;color:var(--soft)}
+.news{border-color:var(--sun)}.card .hd{align-items:center}.news ul{list-style:none;margin:8px 0 0;padding:0}.news li button{width:100%;text-align:left;font-weight:400;padding:8px 0;border-radius:0;min-height:44px}.news li small{display:block;color:var(--soft);font-size:14px}nav button{position:relative}nav .dot{position:absolute;top:4px;left:calc(50% + 8px);width:10px;height:10px;border-radius:50%;background:light-dark(#b3261e,#ffb4ab)}
+.tag.ok{background:light-dark(#d8efdf,#1d4a33);color:light-dark(#14532d,#c9f2d8)}
 .btns{display:flex;gap:10px}.btns button{flex:1;min-height:50px}
 
 textarea.f{height:auto;min-height:84px;padding:10px 12px;resize:vertical}
@@ -160,7 +163,14 @@ const invLines=i=>i.sentDate?i.lines:moves().filter(e=>e.client===i.client&&i.it
 const invTotal=i=>invLines(i).reduce((t,l)=>t+l.amount,0);
 const invPaid=i=>entries.reduce((t,e)=>t+(e.kind==='pay'&&e.invoice===i.id?e.amount:0),0);
 const invSent=i=>i.sentDate?`Sent ${dy(i.sentDate)}, ${tm(i.sentTime)}`:'Not sent yet';
-const sentTag=i=>`<span class="tag ${i.sentDate?'ok':''}">${i.sentDate?'Sent':'Not sent'}</span>`;
+let links=[],rems=[],mailOn=false,pushKey='';
+const tsLocal=t=>{const d=new Date(t);return{d:d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),t:p2(d.getHours())+':'+p2(d.getMinutes())}},when=t=>{const k=tsLocal(t);return dy(k.d)+', '+tm(k.t)};
+const linksOf=id=>links.filter(l=>l.invoice_id===id),openedAt=id=>linksOf(id).map(l=>l.first_opened).filter(Boolean).sort()[0]||'',remOf=id=>rems.find(k=>k.invoice_id===id);
+const dueLeft=i=>Math.max(0,invTotal(i)-invPaid(i)),lateBy=i=>i.sentDate&&i.due&&dueLeft(i)>0?Math.round((dObj(today())-dObj(i.due))/864e5):0;
+const daysT=n=>n+(n===1?' day':' days');
+const stOf=i=>invTotal(i)>0&&!dueLeft(i)?['ok','Paid']:lateBy(i)>0?['bad','Overdue '+daysT(lateBy(i))]:openedAt(i.id)?['see','Opened']:i.sentDate?['snt','Sent']:['','Not sent'];
+const sentTag=i=>`<span class="tag ${stOf(i)[0]}">${stOf(i)[1]}</span>`;
+const stLine=i=>openedAt(i.id)&&dueLeft(i)?'Opened '+when(openedAt(i.id)):i.sentDate?'Sent '+dy(i.sentDate)+', '+tm(i.sentTime):'';
 const invState=i=>{const t=invTotal(i),p=invPaid(i);return p&&p>=t?'Paid':p?money(p)+' paid':'Unpaid'};
 // Tom Smith on 1 Dec 2026 gives TS261201; company endings such as Ltd are left out.
 const initials=c=>{if(c.prefix)return c.prefix;const w=c.name.replace(/\b(ltd|limited)\b\.?/gi,'').match(/[\p{L}\p{N}]+/gu)||['INV'];return(w.length>1?w.slice(0,3).map(k=>k[0]).join(''):w[0].slice(0,2)).toUpperCase()};
@@ -176,7 +186,7 @@ const COLS=['clients','entries','invoices','settings','expenses'],ready=()=>COLS
 function render(){
   if(!ready())return;
   const c=cur();const p=location.hash.slice(1);$('view').innerHTML=c?clientView(c):p==='invoices'?allInv():p==='expenses'?expView():p==='profile'?profile():homeView();
-  $('nav').hidden=false;for(const b of $('nav').children){const on=b.dataset.tab2===(['invoices','expenses','profile'].includes(p)?p:'');on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}
+  $('nav').hidden=false;for(const b of $('nav').children){const on=b.dataset.tab2===(['invoices','expenses','profile'].includes(p)?p:'');on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');b.querySelector('.dot')?.remove();if(b.dataset.tab2==='invoices'&&(news().length||invoices.some(i=>lateBy(i)>0)))b.insertAdjacentHTML('beforeend','<span class="dot" role="img" aria-label="needs attention"></span>')}
 }
 function homeView(){
   const row=c=>{const l=ledger(c.id);return`<li><button class="row" data-go="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${money(c.rate)} an hour</small></span><span class="r"><span class="amt ${l.bal>0?'owe':''}">${money(Math.abs(l.bal))}</span><small>${status(l.bal)}</small></span></button></li>`};
@@ -184,6 +194,7 @@ function homeView(){
   const all=clients.map(c=>ledger(c.id)),owed=all.reduce((t,l)=>t+Math.max(0,l.bal),0),e=all.reduce((t,l)=>t+l.e,0),up=e?Math.min(1,Math.max(0,1-owed/e)):0;
   return`<div class="wrap"><div class="band top"><h1>Good Day's Pay</h1></div>
   ${clients.length?`<section class="hero" style="--up:${up.toFixed(2)}"><p class="cap">Owed to you</p><p class="big">${money(owed)}</p><small>${e?owed?money(e-owed)+' of '+money(e)+' paid':'All paid up':'No hours logged yet'}</small></section>
+  ${newsCard()}${(k=>k.length?`<button class="sec wide" style="margin-top:16px" data-tab2="invoices">${k.length} ${k.length===1?'invoice':'invoices'} overdue, ${money(k.reduce((t,i)=>t+dueLeft(i),0))}</button>`:'')(invoices.filter(i=>lateBy(i)>0))}
   <div class="bar"><h2>Clients</h2><button class="link" data-do="client">Add client</button></div>`:'<div class="empty"><h2>Add your first client</h2><p>Set their hourly rate and how they usually pay. After that, logging a day only takes a start and finish time.</p><button class="pri" data-do="client">Add client</button></div>'}
   ${on.length?`<ul class="list">${on.map(row).join('')}</ul>`:''}
   ${copyDue()?`<section class="card"><h2>Time to keep a copy</h2><p>It has been a week or more. An Excel copy keeps your records safe if anything goes wrong.</p>${copyBtn('sec')}</section>`:''}
@@ -210,8 +221,23 @@ function expView(){
   ${g.length?g.map(m=>`<p class="mon">${esc(dl(m.k+'-01',{month:'long',year:'numeric'}))}<span>${money(m.t)}</span></p><ul class="list">${m.r.map(row).join('')}</ul>`).join(''):`<p class="cap">No expenses in this period.</p>`}`
   :'<div class="empty"><h2>Add your first expense</h2><p>Keep a photo of the receipt with the amount, shop and category. You can also charge an expense to a client.</p><button class="pri" data-do="exp">Add expense</button><h2 style="margin-top:32px">Do you pay staff?</h2><p>Enter the times once for everyone who worked, and their pay is worked out for you.</p><button class="sec" data-do="shift">Add staff hours</button></div>')}
 const page=(t,h)=>`<div class="wrap"><div class="band top"><h1>${t}</h1></div>${h}</div>`;
-function allInv(){const open=invoices.filter(i=>invPaid(i)<invTotal(i)),t=open.filter(i=>i.sentDate).reduce((k,i)=>k+invTotal(i)-invPaid(i),0);
-  return page('Invoices',invoices.length?`${t?`<p class="cap" style="margin:0">Sent and not fully paid: <b>${money(t)}</b></p>`:''}${invItems(invoices,true)}`:`<div class="empty"><h2>No invoices yet</h2><p>Open a client, then Invoices. Choose one day or a whole month, and it becomes one invoice.</p><button class="pri" data-tab2="">Go to clients</button></div>`)}
+function allInv(){
+  const g=[['Overdue',i=>lateBy(i)>0],['Waiting for payment',i=>i.sentDate&&dueLeft(i)>0&&!(lateBy(i)>0)],['Not sent yet',i=>!i.sentDate&&(dueLeft(i)>0||!invTotal(i))],['Paid',i=>invTotal(i)>0&&!dueLeft(i)]],sumL=f=>invoices.filter(f).reduce((k,i)=>k+dueLeft(i),0),late=sumL(g[0][1]),wait=sumL(g[1][1]);
+  return page('Invoices',invoices.length?`<section class="card"><p class="cap" style="margin:0">Still to be paid</p><p class="big" style="color:var(--ink);margin:2px 0 0">${money(late+wait)}</p>${late?`<p class="err" style="margin:6px 0 0">${money(late)} is overdue</p>`:''}</section>${g.map(([t,f])=>{const a=invoices.filter(f);return a.length?`<p class="mon">${t}<span>${a.length}</span></p>${invItems(a,true)}`:''}).join('')}`:`<div class="empty"><h2>No invoices yet</h2><p>Open a client, then Invoices. Choose one day or a whole month, and it becomes one invoice.</p><button class="pri" data-tab2="">Go to clients</button></div>`)}
+// the phone's clock may run behind the server's, so go by the later of the two
+const markSeen=()=>lsSet('news-'+user,new Date(Math.max(Date.now(),...links.map(l=>Date.parse(l.first_opened)||0))).toISOString());
+// ---- what happened since the person last looked
+const seenAt=()=>lsGet('news-'+user)||(lsSet('news-'+user,new Date().toISOString()),new Date().toISOString());
+const news=()=>{const t=seenAt(),nm=id=>{const i=invoices.find(k=>k.id===id);return i&&{i,n:(i.sentDate?i.to:clients.find(c=>c.id===i.client))?.name||''}};
+  return links.filter(l=>l.first_opened&&Date.parse(l.first_opened)>Date.parse(t)).sort((a,b)=>b.first_opened.localeCompare(a.first_opened)).map(l=>({...nm(l.invoice_id),at:l.first_opened})).filter(k=>k.i)};
+const newsCard=()=>{const a=news();return a.length?`<section class="card news"><div class="hd"><h2>New</h2><button class="link" data-do="seen">Clear</button></div><ul>${a.slice(0,5).map(k=>`<li><button data-inv="${esc(k.i.id)}"><b>${esc(k.n)}</b> opened invoice ${esc(k.i.number)}<small>${esc(when(k.at))}</small></button></li>`).join('')}</ul></section>`:''};
+const remCard=()=>`<section class="card"><h2>Payment reminders</h2><p>${mailOn?biz?.remind?.on?`On. If an invoice isn’t paid, your client gets a polite email ${esc(remWords(biz.remind.days))}.`:'Off. Turn them on and clients who haven’t paid get a polite email from you.':'You can send a reminder yourself from any unpaid invoice. Automatic emails are not set up for this app yet.'}</p>${mailOn?`<button class="sec wide" data-do="remind">${biz?.remind?.on?'Change':'Turn on'} reminders</button>`:''}</section>`;
+const REM=[[-3,'3 days before it is due'],[0,'On the due date'],[3,'3 days after'],[7,'7 days after'],[14,'14 days after']];
+const remWords=d=>{const w=REM.filter(k=>d.includes(k[0])).map(k=>k[1].toLowerCase());return w.length>1?w.slice(0,-1).join(', ')+' and '+w.at(-1):w[0]||''};
+let subbed=false;
+const pushCard=()=>{if(subbed)return'<section class="card"><h2>Notifications</h2><p>On for this device. You hear when a client opens an invoice, and before a reminder goes out.</p><button class="sec wide" data-do="pushoff">Turn off on this device</button></section>';
+  const can='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+  return`<section class="card"><h2>Notifications</h2><p>${!can&&iOS&&!standalone()?'Get a notification when a client opens an invoice. On iPhone, add the app to your home screen first, then open it from there and come back to this page.':!can?'This browser can’t show notifications.':Notification.permission==='denied'?'Notifications are blocked for this app. Allow them in your phone or browser settings, then come back.':'Get a notification when a client opens an invoice.'}</p>${can&&Notification.permission!=='denied'?'<button class="sec wide" data-do="pushon">Turn on notifications</button>':''}</section>`};
 const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone;
 let ask=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(location.hash==='#profile')render()});
 const copyBtn=k=>`<button class="${k} wide" data-do="copy">Export Excel file</button>`;
@@ -223,6 +249,7 @@ async function sendCopy(b){const t=b.textContent;b.disabled=true;b.textContent='
     await saveFile({filename:copyFile.name,data:copyFile});copyFile=null;lsSet('copy-'+user,today());render();toast('Excel file exported')
   }catch(e){b.disabled=false;b.textContent=copyFile&&e.name!=='AbortError'?'Ready. Tap once more':t;if(!copyFile)toast('Couldn’t make the Excel file. Check your connection.');if(e.name==='AbortError')copyFile=null}}
 const profile=()=>page('Profile',`<section class="card"><h2>My details</h2><p>${biz?.name?esc(biz.name)+(biz.abn?', ABN '+esc(abnFmt(biz.abn)):''):'Your name, ABN and bank details for invoices.'}</p><button class="sec wide" data-do="biz">${biz?'Edit':'Add'} my details</button></section>
+  ${remCard()}${pushCard()}
   ${standalone()?'':`<section class="card"><h2>Put it on your home screen</h2>${ask?'<p>It opens like an app, with nothing to download.</p><button class="sec wide" data-do="install">Add to home screen</button>':iOS?'<ol><li>Open this page in Safari and tap Share.</li><li>Choose Add to Home Screen.</li><li>Open it from the new icon and log in once.</li></ol>':'<p style="margin-bottom:0">On your phone, open this page, tap the browser menu and choose Add to Home screen.</p>'}</section>`}
   ${entries.length+expenses.length?`<section class="card"><h2>Keep a copy</h2><p>${lsGet('copy-'+user)?'Last copy on this device: '+dy(lsGet('copy-'+user))+'.':'No copy saved on this device yet.'} Every client and expense is on one Excel sheet.</p>${copyBtn('pri')}<button class="sec wide" data-do="export">Choose clients or dates</button></section>`:''}
   <section class="card"><h2>Account</h2><p style="overflow-wrap:anywhere">${esc(mail)}</p><button class="sec wide" data-do="signout">Log out</button></section>`);
@@ -230,7 +257,7 @@ function invList(c){
   const a=invoices.filter(i=>i.client===c.id).sort((a,b)=>b.made-a.made);if(!a.length)return'<div class="empty" style="padding-top:12px"><h2>No invoices yet</h2><p>Choose one day or a whole month, and it becomes one invoice.</p></div>';
   return invItems(a)}
 function invItems(a,who){a=[...a].sort((x,y)=>y.made-x.made);
-  const li=i=>{const n=invLines(i);return`<li><button class="row" data-inv="${esc(i.id)}"><span><b>${who?esc((i.sentDate?i.to:clients.find(c=>c.id===i.client))?.name||''):esc(i.number)}</b><small>${sentTag(i)}${i.sentDate?' '+esc(dy(i.sentDate))+', '+esc(tm(i.sentTime)):''}</small>${who?`<small>${esc(i.number)}</small>`:''}<small>${n.length?`${esc(dl(n[0].date,{day:'numeric',month:'short'}))}${n.at(-1).date!==n[0].date?' to '+esc(dl(n.at(-1).date,{day:'numeric',month:'short'})):''}`:''}</small></span><span class="r"><span class="amt">${money(invTotal(i))}</span><small>${invState(i)}</small></span></button></li>`};
+  const li=i=>{const n=invLines(i);return`<li><button class="row" data-inv="${esc(i.id)}"><span><b>${who?esc((i.sentDate?i.to:clients.find(c=>c.id===i.client))?.name||''):esc(i.number)}</b><small>${sentTag(i)}</small>${stLine(i)?`<small>${esc(stLine(i))}</small>`:''}${who?`<small>${esc(i.number)}</small>`:''}<small>${n.length?`${esc(dl(n[0].date,{day:'numeric',month:'short'}))}${n.at(-1).date!==n[0].date?' to '+esc(dl(n.at(-1).date,{day:'numeric',month:'short'})):''}`:''}</small></span><span class="r"><span class="amt">${money(invTotal(i))}</span><small>${invState(i)==='Unpaid'?i.due?'Due '+esc(dl(i.due,{day:'numeric',month:'short'})):'Unpaid':invState(i)}</small></span></button></li>`};
   return`<ul class="list">${a.map(li).join('')}</ul>`}
 function clientView(c){
   const l=ledger(c.id),g=[];
@@ -268,6 +295,15 @@ const paper=(i,c)=>{const ls=invLines(i),S=sums(ls),reg=(i.sentDate?i.from:biz)?
   return`<div class="paper"><div class="ph"><span><b>${titleOf(ls)}</b>${esc(i.number)}</span><span><b>${money(S.total)}</b>${i.due?'Due '+dy(i.due):dy(i.date)}</span></div><div class="pb"><p>Bill to<b>${esc(c.name)}</b></p>
   <ul class="lines">${rowsOf(i,ls).map(l=>`<li><span>${esc(l.head)}${l.sub.map(t=>`<small>${esc(t)}</small>`).join('')}<small>${esc(l.qty)} × ${l.rate}${l.travel?' + travel '+money(l.travel):''}${any?l.free?', GST-free':', GST '+money(l.gst):''}</small></span><span>${money(l.amount)}</span></li>`).join('')}</ul>
   ${S.add?`<p class="pr"><span>Subtotal</span><span>${money(S.sub)}</span></p>`:''}${any?`<p class="pr"><span>GST${S.add?'':' included'}</span><span>${money(S.add+S.inc)}</span></p>`:''}<p class="pr pt"><span>Total amount due</span><span>${money(S.total)}</span></p>${note?`<small>${note}</small>`:''}${i.showBal?`<p class="pr"><span>Total balance to pay up to date</span><span>${money(invBal(i))}</span></p>`:''}</div></div>`};
+function steps(i,c){const o=openedAt(i.id),ls=linksOf(i.id),n=ls.reduce((t,l)=>t+l.opens,0),R=remOf(i.id),left=dueLeft(i),late=lateBy(i),li=(k,t,s)=>`<li class="${k}"><b>${t}</b>${s?`<small>${s}</small>`:''}</li>`,a=[];
+  a.push(i.sentDate?li('on','Sent',esc(dy(i.sentDate)+', '+tm(i.sentTime))):li('','Not marked as sent','They have opened it, so tap Mark as sent now.'));
+  a.push(o?li('on','Opened',esc(when(o))+(n>1?`. Opened ${n} times, last ${esc(when(ls.map(l=>l.last_opened).filter(Boolean).sort().at(-1)))}`:'')):left||ls.length?li('',ls.length?'Not opened yet':'Can’t tell if it was opened',ls.length?'':'It was sent only as a PDF. Send a link to see this.'):'');
+  for(const d of [...(R?.sent||[])].sort())a.push(li('on','Reminder sent',esc(dy(d))));
+  if(!left)a.push(li('on','Paid',esc((p=>p.length?dy(p.at(-1)):'')(entries.filter(e=>e.kind==='pay'&&e.invoice===i.id).map(e=>e.date).sort()))));
+  else{const nx=R?.active&&mailOn?R.dates.filter(d=>d>today()&&!R.sent.includes(d)).sort()[0]:'';
+    if(mailOn&&biz?.remind?.on&&i.due&&i.sentDate)a.push(li('',i.noRemind?'Automatic reminders are off for this invoice':!c.email?'No automatic reminder':nx?'Next reminder '+esc(dy(nx)):'No more automatic reminders',!c.email&&!i.noRemind?'Add this client’s email in their settings.':`<button type="button" class="link" style="padding:0" data-do="norem">${i.noRemind?'Turn on for this invoice':'Turn off for this invoice'}</button>`));
+    a.push(li(late>0?'bad':'',late>0?`Overdue by ${daysT(late)}`:'Waiting for payment',i.due?'Due '+esc(dy(i.due)):''))}
+  return a.join('')}
 const foot=(del,save='Save')=>`<p class="err" id="err" role="alert" hidden></p><div class="btns"><button type="button" class="sec" data-do="cancel">Cancel</button><button class="pri" id="save">${save}</button></div>${del?`<button type="button" class="del" data-do="delete">${del}</button>`:''}`;
 const staffRow=k=>`<div class="sr" data-sr="${esc(k.id)}"><label>Name<input class="f" value="${esc(k.name)}" maxlength="60" data-n></label><label>Pay an hour ($)<input class="f" value="${plain(k.rate)}" inputmode="decimal" data-r></label><button type="button" class="link" data-do="rmcf">Remove</button></div>`;
 const cfRow=f=>`<div class="cf"><input class="f" id="f-cf-${esc(f.id)}" data-cf="${esc(f.id)}" aria-label="Field name" placeholder="Field name, e.g. Address" maxlength="40" value="${esc(f.label)}"><button type="button" data-do="rmcf">Remove</button></div>`;
@@ -277,7 +313,7 @@ const blocked=i=>!invLines(i).length?'Everything on this invoice was deleted. Ch
 const area=(n,l,v,ph,hint)=>`<label for="f-${n}">${l}<textarea class="f" id="f-${n}" name="${n}" maxlength="600" placeholder="${ph}">${esc(v)}</textarea></label>${hint?`<p class="hint" style="margin-top:-10px">${hint}</p>`:''}`;
 function open(type,clientId,id,vals,pre){
   const c=clients.find(x=>x.id===clientId),x=(['invoice','inv','mail'].includes(type)?invoices:['exp','shift'].includes(type)?expenses:entries).find(e=>e.id===id);
-  if((!['client','export','biz','exp','shift','staff'].includes(type)&&!c)||(id&&!x))return;
+  if((!['client','export','biz','exp','shift','staff','remind'].includes(type)&&!c)||(id&&!x))return;
   form={type,clientId,id,newId:uid(),touched:!!id,back:pre?.back||vals?.back};
   const F=$('form');let h='';
   if(type==='work'){
@@ -321,6 +357,10 @@ function open(type,clientId,id,vals,pre){
     ${cs.length?`<label for="f-client">For a client (optional)<select class="f" id="f-client" name="client"><option value="">None</option>${cs.map(k=>`<option value="${esc(k.id)}" ${k.id===v.client?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>
     <div id="g-bill"><label class="chk"><input type="checkbox" id="f-bill" name="bill" ${v.charge?'checked':''}>Charge these hours to the client</label><div id="g-charge">${inp('chargeRate','Charge per hour, each person ($)',plain(v.chargeRate),'inputmode="decimal"')}<p class="hint">${biz?.gst==='add'?'10% GST is added on top. ':biz?.gst==='inc'?'GST is included in this rate. ':''}It is added to what they owe, and you can put it on an invoice.</p></div></div>`:''}
     ${inp('description','Description (optional)',v.description||'','maxlength="300"')}<div class="sum"><span id="sumH"></span><b id="sumA"></b></div>${foot(x&&'Delete these hours')}`;
+  }else if(type==='remind'){
+    const v=biz?.remind||{on:true,days:[3,7]};
+    h=`<h2 id="dt">Payment reminders</h2><label class="chk"><input type="checkbox" id="f-on" name="on" ${v.on||!biz?.remind?'checked':''}>Email clients who haven’t paid</label><fieldset id="g-days"><legend>When to send</legend>${REM.map(([n,t])=>`<label class="chk"><input type="checkbox" id="f-d${n}" name="d${n}" ${v.days.includes(n)?'checked':''}>${t}</label>`).join('')}</fieldset>
+    <p class="hint" style="margin:0">Sent about 9 am Sydney time, to clients with an email address, for invoices marked as sent. Replies come to ${esc(biz?.email||mail)}. Record payments as they arrive: a paid invoice gets no reminder.</p>${foot()}`;
   }else if(type==='staff'){
     h=`<h2 id="dt">Staff</h2><p class="hint" style="margin-top:-8px">Each person’s usual hourly pay. A new rate applies to new hours only. This works out hours and pay. It does not do tax, super, payslips or reporting to the ATO.</p><div id="srs" class="stackf" style="gap:12px">${(staff.length?staff:[{id:uid(),name:'',rate:null}]).map(staffRow).join('')}</div><button type="button" class="now" data-do="addstaff">Add another person</button>${foot()}`;
   }else if(type==='client'){
@@ -359,8 +399,10 @@ function open(type,clientId,id,vals,pre){
     <label class="chk"><input type="checkbox" id="f-detail" name="detail" ${v.detail?'checked':''}>Show category, description and other fields</label><label class="chk"><input type="checkbox" id="f-showBal" name="showBal" ${v.showBal?'checked':''}>Show total balance to pay, including other unpaid invoices</label>${area('note','Message on the invoice (optional)',v.note,'Thank you')}`,!!vals)}${foot('',x?'Save':'Create invoice')}`;
   }else if(type==='inv'){
     const due=invTotal(x)-invPaid(x);
-    h=`<div class="hd"><div><h2 id="dt">${esc(x.number)}</h2><p class="hint">${sentTag(x)} ${x.sentDate?esc(dy(x.sentDate))+', '+esc(tm(x.sentTime))+'. ':''}${invState(x)}</p></div><button type="button" class="link" data-do="cancel">Close</button></div>${x.sentDate?'':needBiz()}
+    h=`<div class="hd"><div><h2 id="dt">${esc(x.number)}</h2><p class="hint">${sentTag(x)} ${invPaid(x)&&due>0?esc(invState(x)):''}</p></div><button type="button" class="link" data-do="cancel">Close</button></div>${x.sentDate?'':needBiz()}
     ${pre?.asked&&!x.sentDate?'<div class="asked stackf"><b>Did the email go?</b><button class="pri wide" id="save">Yes, mark as sent</button><p class="hint" style="margin:-6px 0 0">If not, tap Email to client to try again.</p></div>':''}
+    ${x.sentDate||openedAt(x.id)?`<ol class="steps">${steps(x,c)}</ol>`:''}
+    ${x.sentDate&&due>0?`<button type="button" class="${lateBy(x)>0?'pri':'sec'} wide" data-do="nudge">Send a reminder now</button>`:''}
     ${paper(x,x.sentDate?x.to:c)}<p class="err" id="err" role="alert" hidden></p>
     ${`<button type="button" class="${x.sentDate||pre?.asked?'sec':'pri'} wide" data-do="mail">${x.sentDate?'Email again':'Email to client'}</button>`}
     <div class="btns"><button type="button" class="sec" id="pdf" data-do="pdf">Save PDF</button>${due>0?'<button type="button" class="sec" data-do="payinv">Add payment</button>':''}</div>
@@ -368,8 +410,9 @@ function open(type,clientId,id,vals,pre){
     ${fold('More',x.sentDate?'Sent time, undo, delete':'Edit, delete',(x.sentDate?`<div class="two">${inp('sentDate','Date sent',x.sentDate,'type="date"')}${inp('sentTime','Time sent',x.sentTime,'type="time"')}</div><button class="sec" id="save">Save sent time</button><button type="button" class="sec" data-do="unsend">Undo sent, so it can be edited</button>`
       :'<button type="button" class="sec" data-do="editinv">Edit invoice</button>')+'<button type="button" class="del" data-do="delete">Delete invoice</button>',false)}`;
   }else if(type==='mail'){
-    h=`<h2 id="dt">Email invoice</h2>${canShare?segs('how',[['file','PDF'],['link','Link'],['both','Both']],lsGet('how')||'file','Send as').replace('class="seg"','class="seg" style="grid-template-columns:repeat(3,1fr)"'):segs('how',[['link','Link to the PDF'],['file','Attach it myself']],'link','Send as')}<div id="g-to">${inp('to','To',c.email||'','type="email" maxlength="120"')}</div>${inp('subject','Subject',`${titleOf(invLines(x))} ${x.number}${(x.sentDate?x.from:biz)?.name?' from '+(x.sentDate?x.from:biz).name:''}`,'maxlength="150"')}
-    <label for="f-body">Message<textarea class="f" id="f-body" name="body" maxlength="4000" style="min-height:190px">${esc(mailText(x,form.url=linkFor(x)))}</textarea></label>
+    form.remind=!!pre?.remind;form.token=crypto.randomUUID();form.url=APPURL+'i/?i='+form.token;
+    h=`<h2 id="dt">${form.remind?'Send a reminder':'Email invoice'}</h2>${canShare?segs('how',[['file','PDF'],['link','Link'],['both','Both']],lsGet('how2')||'both','Send as').replace('class="seg"','class="seg" style="grid-template-columns:repeat(3,1fr)"'):segs('how',[['link','Link to the PDF'],['file','Attach it myself']],'link','Send as')}<div id="g-to">${inp('to','To',c.email||'','type="email" maxlength="120"')}</div>${inp('subject','Subject',`${form.remind?'Reminder: ':''}${titleOf(invLines(x))} ${x.number}${(x.sentDate?x.from:biz)?.name?' from '+(x.sentDate?x.from:biz).name:''}`,'maxlength="150"')}
+    <label for="f-body">Message<textarea class="f" id="f-body" name="body" maxlength="4000" style="min-height:190px">${esc(mailText(x,form.url,false,form.remind))}</textarea></label>
     ${MAILS.length?`<div id="g-app2">${segs('app',MAILS.map(k=>[k,k]),MAILS.includes(lsGet('mail'))?lsGet('mail'):'Gmail','Open in').replace('class="seg"','class="seg" style="grid-template-columns:repeat(3,1fr)"')}</div>`:''}
     ${canShare&&c.email?`<div id="g-copy" class="warn hd" style="align-items:center"><span style="overflow-wrap:anywhere">Send to<br><b>${esc(c.email)}</b></span><button type="button" data-do="copyto">Copy</button></div>`:''}${canShare&&iOS?`<div id="g-copym" class="warn hd" style="align-items:center"><span>Gmail joins the lines of the message. For neat spacing, copy it and paste it in Gmail.</span><button type="button" data-do="copymsg">Copy</button></div>`:''}<p class="hint" id="howHint" style="margin:-4px 0"></p>${foot('','Open email')}`;
   }else{
@@ -392,10 +435,11 @@ const pickedDates=()=>moves().filter(e=>picked().includes(e.id)).map(e=>e.date);
 // show only the fields that the current choices need
 function shape(){const t=form?.type,v=t&&values(),sh=(i,on)=>{const e=$(i);if(e)e.hidden=!on};
   if(t==='mail'){const L=v.how!=='file',share=v.how!=='link'&&canShare;sh('g-to',!share);sh('g-app2',!share);sh('g-copy',share);sh('g-copym',share);$('save').textContent=share?'Choose email app':'Open email';
-    $('howHint').textContent=v.how==='both'?'Next, tap Gmail, Outlook or Mail. The PDF is attached and the link is in the message. Anyone who has the link can open this invoice.':L?'Anyone who has the link can open this invoice. Deleting the invoice turns the link off.':canShare?'Next, tap Gmail, Outlook or Mail. The PDF is attached and the message goes with it. You add who it goes to.':'The PDF is saved to your downloads. Attach it in the email window before you send.';
-    const b=$('f-body'),x=invoices.find(i=>i.id===form.id),T=[mailText(x),mailText(x,form.url),mailText(x,form.url,true)];if(T.includes(b.value))b.value=T[!L?0:v.how==='both'?2:1]}
+    $('howHint').textContent=v.how==='both'?'Next, tap Gmail, Outlook or Mail. The PDF is attached, and the link tells you when they open it. If they open only the PDF, you won’t see it.':L?'You can see when they open it. Anyone who has the link can open this invoice, until you delete it.':canShare?'Next, tap Gmail, Outlook or Mail. You won’t see when they open it: only a link can tell you that.':'The PDF is saved to your downloads. Attach it in the email window before you send. You won’t see when they open it.';
+    const b=$('f-body'),x=invoices.find(i=>i.id===form.id),m=form.remind,T=[mailText(x,'',false,m),mailText(x,form.url,false,m),mailText(x,form.url,true,m)];if(T.includes(b.value))b.value=T[!L?0:v.how==='both'?2:1]}
   if(t==='shift'){sh('g-bill',!!v.client);sh('g-charge',v.bill);const F=$('form').elements;if(F.chargeRate&&v.client!==form.crFor&&(!F.chargeRate.value||form.crFor!==undefined&&form.autoCr)){F.chargeRate.value=plain(clients.find(k=>k.id===v.client)?.rate);form.autoCr=true}form.crFor=v.client}
   if(t==='exp'){sh('g-newcat',v.category==='+new');sh('g-bill',!!v.client);sh('g-charge',v.bill);const a=cents(v.amount),b=$('taxNow');if(b){b.hidden=!a||!!v.tax;b.textContent=a?'Includes GST of '+money(Math.round(a/11)):''}}
+  if(t==='remind')sh('g-days',v.on);
   if(t==='client')sh('g-ct',v.travel);
   if(t==='invoice')sh('g-sum',v.layout==='one');
   if(t==='biz'){const g=v.reg==='yes'?v.gmode:'';$('g-inv').style.display=v.invoices?'grid':'none';sh('g-gmode',v.reg==='yes');sh('g-tt',v.reg!=='yes');sh('g-ty',v.reg==='yes');sh('g-apply',g!==(biz?.gst||'')&&moves().some(e=>e.kind!=='pay'&&!invOf(e.id)?.sentDate))}}
@@ -453,6 +497,7 @@ async function submit(){
   const v=values(),{type,clientId,id,newId}=form,c=clients.find(k=>k.id===clientId),x=entries.find(e=>e.id===id);$('err').hidden=true;
   if(type==='shift')await saveShift(v,expenses.find(e=>e.id===id),newId);
   else if(type==='staff')await saveStaff();
+  else if(type==='remind'){const days=REM.map(k=>k[0]).filter(n=>v['d'+n]);if(v.on&&!days.length)return fail('Choose at least one time.');if(!biz?.name){return fail('Fill in My details first, so the reminder shows who it is from.')}const{id:_,...o}=biz;if(await put('settings','business',{...o,remind:{on:v.on,days}})){toast(v.on?'Reminders are on':'Reminders are off');syncRem()}}
   else if(type==='exp')await saveExp(v,expenses.find(e=>e.id===id),newId);
   else if(type==='client'){
     const rate=cents(v.rate);if(!v.name)return fail('Enter a name.','name');
@@ -623,11 +668,17 @@ async function savePdf(b){
   }catch(e){if(form===f)fail('Couldn’t make the PDF. Check your connection and try again.')}
   finally{b.disabled=false;b.textContent='Save PDF'}}
 const fileOf=(i,c)=>`Invoice ${(i.number+' '+c.name).replace(/[^\p{L}\p{N} _-]/gu,'').replace(/ +/g,' ').trim()}.pdf`;
-function mailText(i,url,both){const c=clients.find(k=>k.id===i.client),what=`invoice ${i.number} for ${money(invTotal(i))}${i.due?', due '+longD(i.due):''}`;
-  return`Hi ${c.name},\n\n${both?`Please find attached ${what}. You can also open it here:\n${url}`:url?`Here is ${what}. Open or download it here:\n${url}`:`Please find attached ${what}.`}\n\nThank you,\n${(i.sentDate?i.from:biz)?.name||''}`.trim()}
-// a new unguessable address each time, so an invoice changed after sending never swaps the file a client already has
-const linkFor=i=>sb.storage.from('invoices').getPublicUrl(`${user}/${i.id}/${crypto.randomUUID()}.pdf`).data.publicUrl;
-const dropFiles=async id=>{const b=sb.storage.from('invoices'),p=`${user}/${id}`,{data,error}=await b.list(p);if(error)throw error;if(data.length){const q=await b.remove(data.map(f=>p+'/'+f.name));if(q.error)throw q.error}};
+const APPURL=location.origin+location.pathname.replace(/[^/]*$/,'');
+function mailText(i,url,both,remind){const c=clients.find(k=>k.id===i.client),left=remind?dueLeft(i):invTotal(i),late=lateBy(i),what=`invoice ${i.number} for ${money(left)}${!remind&&i.due?', due '+longD(i.due):''}`,see=both?`It is attached, and you can also open it here:\n${url}`:url?`You can open it here:\n${url}`:'It is attached.';
+  const main=remind?`This is a friendly reminder that ${what} ${!i.due?'has not been paid yet':late>0?'was due on '+longD(i.due):late===0?'is due today':'is due on '+longD(i.due)}. ${see}\n\nIf you have already paid, thank you, and please ignore this message.`:both?`Please find attached ${what}. You can also open it here:\n${url}`:url?`Here is ${what}. Open or download it here:\n${url}`:`Please find attached ${what}.`;
+  return`Hi ${c.name},\n\n${main}\n\nThank you,\n${(i.sentDate?i.from:biz)?.name||''}`.trim()}
+const payRows=(f,n)=>{const b=[['Bank name',f?.bankName],['Account name',f?.bankAcc],['BSB',f?.bsb],['Account number',f?.acc],['PayPal',f?.paypal],['PayID',f?.payid]].filter(k=>k[1]);return b.length?[...b,['Reference',n]]:[]};
+// puts the PDF in storage and makes the page the client sees
+async function publish(i,c,file,token){const path=`${user}/${i.id}/${crypto.randomUUID()}.pdf`,f=i.sentDate?i.from:biz,to=i.sentDate?i.to:toOf(c);
+  const q=await sb.storage.from('invoices').upload(path,file,{contentType:TYPE.pdf});if(q.error)throw q.error;
+  chk(await sb.from('invoice_links').insert({token,user_id:user,invoice_id:i.id,path,data:{number:i.number,from:f?.name||'',to:to.name,total:invTotal(i),due:i.due||'',pay:payRows(f,i.number)}}));
+  links.push({token,invoice_id:i.id,created_at:new Date().toISOString(),first_opened:null,last_opened:null,opens:0});syncRem()}
+const dropFiles=async id=>{const b=sb.storage.from('invoices'),p=`${user}/${id}`,{data,error}=await b.list(p);if(error)throw error;if(data.length){const q=await b.remove(data.map(f=>p+'/'+f.name));if(q.error)throw q.error}chk(await sb.from('invoice_links').delete().eq('user_id',user).eq('invoice_id',id));links=links.filter(l=>l.invoice_id!==id)};
 async function sendMail(v,id,c){
   const i=invoices.find(k=>k.id===id),m=blocked(i),f=form,b=$('save'),L=v.how!=='file',share=v.how!=='link'&&canShare;if(m)return fail(m);
   if(!share&&!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(v.to))return fail('Enter one valid email address.','to');if(!v.subject)return fail('Enter a subject.','subject');
@@ -637,9 +688,9 @@ async function sendMail(v,id,c){
   const label=b.textContent;b.disabled=true;b.textContent='Preparing…';
   const back=()=>{b.disabled=false;b.textContent=label};
   try{f.file??=new File([await makePdf(i,c)],fileOf(i,c),{type:TYPE.pdf})}catch(e){tabW?.close();back();return fail('Couldn’t make the PDF. Check your connection and try again.')}
-  if(L&&!f.up){const q=await sb.storage.from('invoices').upload(f.url.split('/public/invoices/')[1],f.file,{contentType:TYPE.pdf}).catch(error=>({error}));if(q.error){tabW?.close();back();if(form===f)fail('Couldn’t create the link, so nothing was opened. Check your connection and try again.');return}f.up=true}
+  if(L&&!f.up){let bad=null;try{await publish(i,c,f.file,f.token)}catch(e){bad=e}if(bad){tabW?.close();back();if(form===f)fail('Couldn’t create the link, so nothing was opened. Check your connection and try again.');return}f.up=true}
   if(form!==f){tabW?.close();return}
-  if(canShare)lsSet('how',v.how);
+  if(canShare)lsSet('how2',v.how);
   if(share){try{await navigator.share({files:[f.file],title:v.subject,text:iOS?v.body.replace(/([^\s])\n/g,'$1 \n'):v.body})}catch(e){back();if(form===f&&e.name!=='AbortError')fail('The PDF is ready. Tap the button once more.');return}}
   else{if(v.app)lsSet('mail',v.app);const u=mailUrl(v.app,v.to,v.subject,v.body);if(tabW)tabW.location=u;if(!L)await saveFile({filename:f.file.name,data:f.file});if(!tabW)location.href=u}
   if(!share&&!c.email){const{id:k,...d}=c;db.doc('clients/'+k).set({...d,email:v.to}).catch(()=>{})}
@@ -653,7 +704,7 @@ document.addEventListener('click',e=>{
   if(d.edit){const x=moves().find(k=>k.id===d.edit);if(x)open(x.staff?'shift':x.kind,x.kind==='exp'?undefined:x.client,x.id);return}
   if(d.exp){open(expenses.find(e=>e.id===d.exp)?.staff?'shift':'exp',undefined,d.exp);return}
   if(d.per){expPer=d.per;render();$('view').querySelector(`[data-per=${expPer}]`)?.focus({preventScroll:true});return}
-  if(d.inv){const i=invoices.find(k=>k.id===d.inv);if(i){open('inv',i.client,i.id);loadPdf().catch(()=>{});pdfFonts().catch(()=>{})}return}
+  if(d.inv){const i=invoices.find(k=>k.id===d.inv);if(i){const nw=news().filter(k=>k.i.id===i.id)[0];if(nw&&news().every(k=>k.i.id===i.id)){markSeen();render()}open('inv',i.client,i.id);loadPdf().catch(()=>{});pdfFonts().catch(()=>{})}return}
   if('sel'in d){for(const k of document.querySelectorAll('[data-m]'))k.checked=d.sel!=='none'&&k.dataset.m.startsWith(d.sel);reSum();sum();return}
   if(d.tab){tab=d.tab;render();$('view').querySelector(`[data-tab=${tab}]`)?.focus({preventScroll:true});return}
   if(d.now){$('form').elements[d.now].value=now5();syncT();sum();return}
@@ -663,7 +714,7 @@ document.addEventListener('click',e=>{
   switch(d.do){case'install':ask.prompt();ask.userChoice.then(()=>{ask=null;render()});break;case'copyto':navigator.clipboard.writeText(clients.find(k=>k.id===form.clientId).email).then(()=>b.textContent='Copied',()=>fail('Couldn’t copy. Press and hold the address instead.'));break;case'copy':sendCopy(b);break;case'google':withGoogle(b);break;case'copymsg':navigator.clipboard.writeText($('f-body').value).then(()=>b.textContent='Copied',()=>fail('Couldn’t copy. Press and hold the message instead.'));break;case'join':case'enter':login(d.do);break;case'hello':hello();break;case'home':location.hash='';break;case'signout':signOut();break;case'forgot':forgot();break;case'client':open('client');break;case'settings':open('client',c.id);break;case'work':case'pay':open(d.do,c.id);break;
    case'biz':open('biz');break;case'exp':open('exp');break;case'shift':open('shift');break;case'staff':open('staff');break;case'staffback':open('staff',undefined,undefined,undefined,{back:{type:'shift',vals:{v:values(),newId:form.newId,touched:form.touched}}});break;case'addstaff':$('srs').insertAdjacentHTML('beforeend',staffRow({id:uid(),name:'',rate:null}));$('srs').lastElementChild.querySelector('input').focus();break;case'rmfile':form.blob=null;form.file='';form.up='';showRcp();break;case'taxnow':{const a=cents($('form').elements.amount.value);if(a)$('form').elements.tax.value=plain(Math.round(a/11));shape();break}case'invoice':open('invoice',c.id);break;
    case'bizback':open('biz',undefined,undefined,undefined,{back:{type:form.type,clientId:form.clientId,id:form.id,vals:form.type==='invoice'?{v:values(),newId:form.newId}:undefined}});break;
-   case'mail':open('mail',form.clientId,form.id);break;
+   case'mail':open('mail',form.clientId,form.id);break;case'nudge':open('mail',form.clientId,form.id,undefined,{remind:1});break;case'norem':noRem(b);break;case'remind':open('remind');break;case'seen':markSeen();render();break;case'pushon':pushOn(b);break;case'pushoff':pushOff(b);break;
    case'pdf':savePdf(b);break;case'unsend':unsend(b);break;case'editinv':open('invoice',form.clientId,form.id);break;
    case'payinv':{const i=invoices.find(k=>k.id===form.id);open('pay',i.client,undefined,undefined,{invoice:i.id,amount:invTotal(i)-invPaid(i)});break}
    case'export':loadLib().catch(()=>{});open('export',c?.id);break;case'cancel':close();break;case'delete':remove(b);break;case'rmcf':b.parentNode.remove();break;
@@ -689,9 +740,35 @@ const note=t=>{$('note').textContent=t;$('note').hidden=!t};
 const cfg=window.GDP||{},sb=cfg.url&&window.supabase?supabase.createClient(cfg.url,cfg.key,{auth:{flowType:'implicit',storageKey:'gdp-auth'}}):null;
 let oauthBad=/[#?&]error=/.test(location.href);
 if(sb)fetch(cfg.url+'/auth/v1/settings',{headers:{apikey:cfg.key}}).then(r=>r.json()).then(j=>{google=!!j.external?.google;showG()}).catch(()=>{});
+const COLR='invoice_id,active,dates,data,sent',hub=cfg.url+'/functions/v1/hub';
+if(sb)fetch(hub).then(q=>q.json()).then(j=>{mailOn=!!j.mail;pushKey=j.key||'';if(user&&ready()){render();syncRem()}}).catch(()=>{});
+async function extras(){const u=user;if(!u)return;try{const[a,b]=await Promise.all([sb.from('invoice_links').select('token,invoice_id,created_at,first_opened,last_opened,opens').order('created_at',{ascending:false}).limit(1000),sb.from('reminders').select(COLR).limit(1000)]);if(user!==u)return;links=chk(a);rems=chk(b);if(ready()){render();syncRem()}}catch(e){}}
+/* The server only knows what is written here, so it is brought up to date after every change. It sends nothing if a payment has appeared since. */
+const payKey=c=>{const p=entries.filter(e=>e.client===c&&e.kind==='pay');return p.length+':'+p.reduce((t,e)=>t+e.amount,0)};
+const wantRem=i=>{const c=clients.find(k=>k.id===i.client),left=c?Math.min(dueLeft(i),Math.max(0,ledger(c.id).bal)):0,f=i.from||biz,L=linksOf(i.id)[0];
+  return{active:!!(biz?.remind?.on&&!i.noRemind&&i.sentDate&&i.due&&left>0&&c?.email),dates:i.due?(biz?.remind?.days||[]).map(n=>addDays(i.due,n)).filter(d=>d>i.sentDate).sort():[],data:{client:i.client,to:c?.email||'',name:c?.name||'',from:f?.name||'',reply:biz?.email||mail,number:i.number,amount:left,due:i.due||'',payKey:payKey(i.client),pay:payRows(biz,i.number),link:L?.token||''}}};
+const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)):v);
+let remBusy=false,remAgain=false,remT;
+async function syncRem(){if(!user||!ready()||!mailOn)return;if(remBusy){remAgain=true;return}remBusy=true;clearTimeout(remT);const u=user;
+  try{const rows=[];for(const i of invoices){const w=wantRem(i),h=remOf(i.id);if(!h&&!w.active)continue;if(h&&!h.active&&!w.active)continue;if(!h||canon([h.active,h.dates,h.data])!==canon([w.active,w.dates,w.data]))rows.push({user_id:u,invoice_id:i.id,...w,updated_at:new Date().toISOString()})}
+    for(const h of rems)if(h.active&&!invoices.some(i=>i.id===h.invoice_id))rows.push({user_id:u,invoice_id:h.invoice_id,active:false,dates:h.dates,data:h.data,updated_at:new Date().toISOString()});
+    if(rows.length){const d=chk(await sb.from('reminders').upsert(rows).select(COLR));if(user===u){rems=[...rems.filter(k=>!d.some(z=>z.invoice_id===k.invoice_id)),...d];render()}}
+  }catch(e){remT=setTimeout(syncRem,10000)}finally{remBusy=false;if(remAgain){remAgain=false;syncRem()}}}
+async function noRem(b){const{id,...d}=invoices.find(k=>k.id===form.id),c=form.clientId;b.disabled=true;try{await db.doc('invoices/'+id).set({...d,noRemind:!d.noRemind});await syncRem();open('inv',c,id)}catch(e){b.disabled=false;fail(why(e))}}
+/* phone notifications */
+const swReg=()=>navigator.serviceWorker.register('sw.js');
+async function pushOn(b){b.disabled=true;const t=b.textContent;try{if(await Notification.requestPermission()!=='granted'){render();return}b.textContent='Turning on…';if(!pushKey)pushKey=(await(await fetch(hub)).json()).key;await swReg();const g=await navigator.serviceWorker.ready,k=Uint8Array.from(atob(pushKey.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),q=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k}),j=q.toJSON();
+    await sb.from('push_subs').delete().eq('endpoint',j.endpoint);chk(await sb.from('push_subs').insert({endpoint:j.endpoint,user_id:user,keys:j.keys}));subbed=true;render();toast('Notifications are on')}catch(e){b.disabled=false;b.textContent=t;toast('Couldn’t turn them on. Check your connection and try again.')}}
+const curSub=async()=>{try{return await(await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()||null}catch(e){return null}};
+async function dropSub(){const q=await curSub();if(q){await sb.from('push_subs').delete().eq('endpoint',q.endpoint);await q.unsubscribe()}subbed=false}
+async function pushOff(b){b.disabled=true;try{await dropSub();render();toast('Notifications are off on this device')}catch(e){b.disabled=false}}
+async function pushCheck(){const u=user,q=await curSub();if(!q||user!==u)return;const j=q.toJSON(),h=await sb.from('push_subs').select('endpoint').eq('endpoint',j.endpoint);if(user!==u||h.error)return;if(!h.data.length){const z=await sb.from('push_subs').insert({endpoint:j.endpoint,user_id:u,keys:j.keys});if(z.error)return}subbed=true;if(ready())render()}
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='news')extras();else if(e.data?.open)openInv(e.data.open)});
+let wantInv='';const openInv=async id=>{wantInv=id;await extras();goInv()},goInv=()=>{if(!wantInv||!ready())return;const i=invoices.find(k=>k.id===wantInv);wantInv='';if(i){markSeen();render();open('inv',i.client,i.id)}};
+{const m=/^#open-([\w-]+)$/.exec(location.hash);if(m){wantInv=m[1];history.replaceState(null,'',location.pathname+'#invoices')}}
 const store={},set1={clients:r=>clients=r,entries:r=>entries=r,invoices:r=>invoices=r,expenses:r=>expenses=r,settings:r=>{biz=r.find(d=>d.id==='business')||null;staff=r.find(d=>d.id==='staff')?.list||[]}};
 let user=null,writes=0,busy=false,loadedAt=0,recovering=false,retry;
-const emit=col=>{set1[col](Object.entries(store[col]).map(([id,d])=>({...d,id})));got[col]=1;render()};
+const emit=col=>{set1[col](Object.entries(store[col]).map(([id,d])=>({...d,id})));got[col]=1;render();if(ready())syncRem()};
 const chk=({error,status,data})=>{if(error)throw Object.assign(error,{status});return data};
 db={many:async(col,docs)=>{writes++;const u=user,at=new Date().toISOString();chk(await sb.from(col).upsert(Object.entries(docs).map(([id,data])=>({user_id:u,id,data,updated_at:at}))));writes++;if(user===u&&store[col]){for(const id in docs)store[col][id]=JSON.parse(JSON.stringify(docs[id]));emit(col)}},doc:p=>{const[col,id]=p.split('/');return{
   set:async d=>{writes++;const u=user;chk(await sb.from(col).upsert({user_id:u,id,data:d,updated_at:new Date().toISOString()}));writes++;if(user===u&&store[col]){store[col][id]=JSON.parse(JSON.stringify(d));emit(col)}},
@@ -702,7 +779,7 @@ async function refresh(){
   if(!user||busy)return;busy=true;clearTimeout(retry);const u=user,w=writes;
   try{const all=await Promise.all(COLS.map(fetchAll));if(user!==u)return;
     if(w!==writes){retry=setTimeout(refresh,1500);return}
-    COLS.forEach((k,i)=>{store[k]=all[i];set1[k](Object.entries(all[i]).map(([id,d])=>({...d,id})));got[k]=1});loadedAt=Date.now();note('');render();
+    COLS.forEach((k,i)=>{store[k]=all[i];set1[k](Object.entries(all[i]).map(([id,d])=>({...d,id})));got[k]=1});loadedAt=Date.now();note('');render();extras().then(goInv);if(!subbed)pushCheck();
   }catch(e){if(user===u){note(ready()?'Can’t reach your records. What you see may be out of date.':'Can’t reach your records yet. Check your connection; this keeps trying.');retry=setTimeout(refresh,8000)}}
   finally{busy=false;if(user&&user!==u)refresh()}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-loadedAt>15000)refresh()});addEventListener('online',refresh);
@@ -728,8 +805,8 @@ $('view').addEventListener('submit',async e=>{e.preventDefault();const b=$('l-go
   if(k==='new'){recovering=false;mail=r.data.user.email;enter(r.data.user.id)}});
 async function forgot(){const em=$('l-em').value.trim();if(!em)return lerr('Enter your email first, then tap this again.');
   const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});lerr(error?'Couldn’t send the email. Ask the person who shared this app.':'If that email has an account, a link to choose a new password is on its way.')}
-async function signOut(){await sb.auth.signOut({scope:'local'}).catch(()=>{})}
-const blank=()=>{clearTimeout(retry);clients=[];entries=[];invoices=[];expenses=[];staff=[];biz=null;got={};for(const k in store)delete store[k];$('toast').hidden=true;if($('dlg').open)close();$('form').innerHTML='';$('toastText').textContent=''};
+async function signOut(){await Promise.race([dropSub().catch(()=>{}),new Promise(k=>setTimeout(k,3000))]);await sb.auth.signOut({scope:'local'}).catch(()=>{})}
+const blank=()=>{clearTimeout(retry);clients=[];entries=[];invoices=[];expenses=[];staff=[];links=[];rems=[];subbed=false;biz=null;got={};for(const k in store)delete store[k];$('toast').hidden=true;if($('dlg').open)close();$('form').innerHTML='';$('toastText').textContent=''};
 function enter(id){if(recovering||id===user)return;blank();user=id;$('view').innerHTML=page("Good Day's Pay",'<p class="cap">Loading your records…</p>');refresh()}
 if(!sb)note('This app is not connected to its database yet.');
 else sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>{

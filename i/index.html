@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Invoice</title><link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;font:16px/1.5 Satoshi,system-ui,sans-serif;color:#16243c;background:#e9f1fa repeating-linear-gradient(transparent 0 31px,#d9e5f3 31px 32px)}
+main{max-width:480px;margin:0 auto;padding:32px 16px 40px}.card{background:#fff;border:1px solid #c3d4e8;border-radius:22px;padding:22px 20px;box-shadow:0 4px 14px #2857a414}
+h1{font-size:20px;line-height:1.3;margin:0}p{margin:0;color:#52637d}.big{font-weight:700;font-size:clamp(40px,13vw,56px);line-height:1.15;letter-spacing:-.035em;color:#16243c;margin:10px 0 0}
+a.pri{display:grid;place-items:center;min-height:54px;margin-top:20px;border-radius:14px;background:#2857a4;color:#fff;font-weight:700;text-decoration:none}
+h2{font-size:16px;margin:0 0 4px}dl{margin:0}dl div{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;padding:10px 0;border-bottom:1px solid #c3d4e8}dl div:last-child{border:0;padding-bottom:0}dt{color:#52637d;font-size:14px}dd{margin:0;font-weight:700;grid-column:1;overflow-wrap:anywhere}
+button{grid-column:2;grid-row:1/3;font:700 16px Satoshi,system-ui,sans-serif;color:#2857a4;background:none;border:0;min-height:44px;padding:0 4px;cursor:pointer}a:focus-visible,button:focus-visible{outline:3px solid #2857a4;outline-offset:2px;border-radius:8px}
+.card+.card{margin-top:16px}small{display:block;margin-top:20px;color:#52637d;font-size:14px;text-align:center}
+</style></head><body><main id="m"><p>Opening the invoice…</p></main>
+<script src="../config.js"></script><script>
+'use strict';
+const m=document.getElementById('m'),t=new URLSearchParams(location.search).get('i')||'';
+const el=(n,s,c)=>{const e=document.createElement(n);if(s!=null)e.textContent=s;if(c)e.className=c;return e};
+const money=c=>'$'+(c/100).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2}),day=s=>{const[y,k,d]=s.split('-').map(Number);return new Date(y,k-1,d).toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'})};
+// the sender checking their own link does not count as the client opening it
+let mine=false;try{mine=!!localStorage['gdp-auth']}catch(e){}
+const seen=()=>new Promise(ok=>{const go=()=>{if(document.visibilityState==='visible')setTimeout(ok,600);else document.addEventListener('visibilitychange',go,{once:true})};go()});
+const ask=act=>fetch(GDP.url+'/functions/v1/hub',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({act,token:t})});
+const sorry=(h,s,retry)=>{const c=el('section',null,'card');c.append(el('h1',h),el('p',s));if(retry){const b=el('a','Try again','pri');b.href=location.href;c.append(b)}m.replaceChildren(c)};
+(async()=>{let r;try{await seen();r=await ask(mine?'look':'open')}catch(e){return sorry('The invoice didn’t load','Check your connection.',true)}
+  if(r.status===404)return sorry('This invoice link no longer works','Ask the person who sent it for a new one.');if(!r.ok)return sorry('The invoice didn’t load','Please try again in a moment.',true);
+  const d=await r.json(),a=el('section',null,'card'),b=el('a','Open the invoice (PDF)','pri');document.title=`Invoice ${d.number}`;b.href=d.pdf;b.rel='noreferrer';
+  a.append(el('h1',`Invoice from ${d.from}`),el('p',`${d.number}, for ${d.to}`),el('p',money(d.total),'big'),...(d.due?[el('p',`Due ${day(d.due)}`)]:[]),b);m.replaceChildren(a);
+  if(d.pay?.length){const p=el('section',null,'card'),l=el('dl');p.append(el('h2','How to pay'));for(const[k,v]of d.pay){const w=el('div'),c=el('button','Copy');c.setAttribute('aria-label','Copy '+k);c.onclick=()=>navigator.clipboard.writeText(v).then(()=>{c.textContent='Copied';setTimeout(()=>c.textContent='Copy',2000)},()=>{});w.append(el('dt',k),el('dd',v),c);l.append(w)}p.append(l);m.append(p)}
+  m.append(el('small',mine?'This is what your client sees. Your own visits are not counted.':`${d.from} can see when this invoice is opened.`))})();
+</script></body></html>
