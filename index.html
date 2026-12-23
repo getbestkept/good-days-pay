@@ -541,7 +541,7 @@ document.addEventListener('click',e=>{
   if(d.full){$('form').elements.amount.value=plain(+d.full);return}
   if(b.id==='toastUndo'){$('toast').hidden=true;undo?.();return}
   if('tab2'in d){location.hash=d.tab2;return}
-  switch(d.do){case'install':ask.prompt();ask.userChoice.then(()=>{ask=null;render()});break;case'copyto':navigator.clipboard.writeText(clients.find(k=>k.id===form.clientId).email).then(()=>b.textContent='Copied',()=>fail('Couldn’t copy. Press and hold the address instead.'));break;case'copy':sendCopy(b);break;case'join':case'enter':login(d.do);break;case'hello':hello();break;case'home':location.hash='';break;case'signout':signOut();break;case'forgot':forgot();break;case'client':open('client');break;case'settings':open('client',c.id);break;case'work':case'pay':open(d.do,c.id);break;
+  switch(d.do){case'install':ask.prompt();ask.userChoice.then(()=>{ask=null;render()});break;case'copyto':navigator.clipboard.writeText(clients.find(k=>k.id===form.clientId).email).then(()=>b.textContent='Copied',()=>fail('Couldn’t copy. Press and hold the address instead.'));break;case'copy':sendCopy(b);break;case'google':withGoogle(b);break;case'join':case'enter':login(d.do);break;case'hello':hello();break;case'home':location.hash='';break;case'signout':signOut();break;case'forgot':forgot();break;case'client':open('client');break;case'settings':open('client',c.id);break;case'work':case'pay':open(d.do,c.id);break;
    case'biz':open('biz');break;case'invoice':open('invoice',c.id);break;
    case'bizback':open('biz',undefined,undefined,undefined,{back:{type:form.type,clientId:form.clientId,id:form.id,vals:form.type==='invoice'?{v:values(),newId:form.newId}:undefined}});break;
    case'mail':open('mail',form.clientId,form.id);break;
@@ -565,6 +565,8 @@ addEventListener('hashchange',()=>{if($('dlg').open)close();render();scrollTo(0,
 /* ---------- data ---------- */
 const note=t=>{$('note').textContent=t;$('note').hidden=!t};
 const cfg=window.GDP||{},sb=cfg.url&&window.supabase?supabase.createClient(cfg.url,cfg.key,{auth:{flowType:'implicit',storageKey:'gdp-auth'}}):null;
+let oauthBad=/[#?&]error=/.test(location.href);
+if(sb)fetch(cfg.url+'/auth/v1/settings',{headers:{apikey:cfg.key}}).then(r=>r.json()).then(j=>{google=!!j.external?.google;showG()}).catch(()=>{});
 const store={},set1={clients:r=>clients=r,entries:r=>entries=r,invoices:r=>invoices=r,settings:r=>biz=r.find(d=>d.id==='business')||null};
 let user=null,writes=0,busy=false,loadedAt=0,recovering=false,retry;
 const emit=col=>{set1[col](Object.entries(store[col]).map(([id,d])=>({...d,id})));got[col]=1;render()};
@@ -583,12 +585,17 @@ async function refresh(){
   finally{busy=false;if(user&&user!==u)refresh()}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-loadedAt>15000)refresh()});addEventListener('online',refresh);
 let mail='',mode='enter';
-function hello(){$('nav').hidden=true;$('view').innerHTML=`<div class="wrap"><div class="start"><div><img src="icon-192.png" alt=""></div><h1>Good Day's Pay</h1><p>Log your hours. Know what you’re owed.</p><button class="pri wide" data-do="join">Get started</button><button class="sec wide" data-do="enter">Log in</button></div></div>`}
+// the button appears by itself once Google sign-in is switched on in Supabase
+let google=false;const showG=()=>document.querySelectorAll('.gg').forEach(b=>b.hidden=!google);
+async function withGoogle(b){b.disabled=true;const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}}).catch(error=>({error}));if(error){b.disabled=false;gErr()}}
+const gErr=()=>{const e=$('g-err')||$('l-err');if(e){e.textContent='Google sign-in didn’t finish. Try again, or use your email and a password.';e.hidden=false}};
+function hello(){$('nav').hidden=true;$('view').innerHTML=`<div class="wrap"><div class="start"><div><img src="icon-192.png" alt=""></div><h1>Good Day's Pay</h1><p>Log your hours. Know what you’re owed.</p><button class="pri wide" data-do="join">Get started</button><button class="sec wide gg" data-do="google" hidden>Continue with Google</button><button class="sec wide" data-do="enter">Log in</button><p class="err" id="g-err" role="alert" hidden style="margin:16px 0 0"></p></div></div>`;showG();if(oauthBad){oauthBad=false;gErr()}}
 function login(m){mode=recovering?'new':m;$('nav').hidden=true;const pw=(l,a)=>`<label for="l-pw">${l}<input class="f" id="l-pw" type="password" autocomplete="${a}"></label>`,em='<label for="l-em">Email<input class="f" id="l-em" type="email" autocomplete="username" autocapitalize="none"></label>';
   $('view').innerHTML=`<div class="wrap"><div class="band top"><button class="link" data-do="hello" ${recovering?'hidden':''}>‹ Back</button></div><form id="login" class="login card" novalidate>
   ${mode==='new'?'<h2>Choose a new password</h2>'+pw('New password','new-password'):mode==='join'?'<h2>Create your account</h2>'+em+pw('Password, at least 8 characters','new-password')+'<p class="hint" style="margin:-4px 0">Other people using this app can’t see your records.</p>':'<h2>Log in</h2>'+em+pw('Password','current-password')}
   <p class="err" id="l-err" role="alert" hidden></p><button class="pri wide" id="l-go">${{new:'Save password',join:'Create account',enter:'Log in'}[mode]}</button>
-  <div class="row2">${mode==='enter'?'<button type="button" class="link" data-do="forgot">Forgot your password?</button>':mode==='join'?'<button type="button" class="link" data-do="enter">I already have an account</button>':''}</div></form></div>`}
+  ${mode==='new'?'':'<button type="button" class="sec wide gg" data-do="google" hidden>Continue with Google</button>'}
+  <div class="row2">${mode==='enter'?'<button type="button" class="link" data-do="forgot">Forgot your password?</button>':mode==='join'?'<button type="button" class="link" data-do="enter">I already have an account</button>':''}</div></form></div>`;showG()}
 const lerr=t=>{$('l-err').textContent=t;$('l-err').hidden=false};
 const AUTH={invalid_credentials:'That email and password don’t match.',user_already_exists:'That email already has an account. Log in instead.',email_exists:'That email already has an account. Log in instead.',email_not_confirmed:'Open the link in the email we sent you, then log in.',signup_disabled:'New accounts are closed. Ask the person who shared this app.',email_address_not_authorized:'New accounts can’t be confirmed yet. Ask the person who shared this app.',over_email_send_rate_limit:'Too many emails were sent. Try again in an hour.',email_address_invalid:'Check the email address.'};
 $('view').addEventListener('submit',async e=>{e.preventDefault();const b=$('l-go'),pw=$('l-pw').value,em=$('l-em')?.value.trim(),k=mode;$('l-err').hidden=true;
