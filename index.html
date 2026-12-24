@@ -828,7 +828,7 @@ function summary(sm,{cols,vals,rows,n,L,at,who,other,from,to}){
     if(pers)line(['Personal, not counted above',pers],[,$f]).font={italic:true}}
   const st=uniq('Staff');if(st.length){const fm=[,,,'0.00',$f];head('Staff and contractors',['Name','Type','ABN','Hours','Pay']);const f=sm.rowCount+1;
     for(const k of st){const q=sm.rowCount+1,v=vals.filter(v=>low(v[at('Staff')])===low(k)),ty=new Set(v.map(z=>z[at('Staff type')]));line([k,ty.size>1?'Both':[...ty][0],v.findLast(z=>z[at('Staff ABN')])?.[at('Staff ABN')]??null,sum('Staff hours','Staff',k,'$A'+q),sum('Spent','Staff',k,'$A'+q)],fm)}foot2(f,4,5,fm)}
-  sm.addRow([]);for(const t of['Charged goes by the date of the work. Received goes by the date the money came in.','Every number comes from the All records sheet.'])sm.addRow([t]).font={italic:true,color:{argb:'FF52637D'}}}
+  head('Notes for your accountant');for(const t of[`Charged amounts${g1?' and their GST':''} go by the date of the work, not the invoice or payment date.`,'Received goes by the date the money came in.',...(g1||g2?['If the BAS is on a cash basis, these GST figures need adjusting first.','For that reason, the GST to pay is not worked out here.']:[]),'The totals are formulas over the All records sheet, so any number can be traced.'])sm.addRow(['• '+t])}
 async function exportX(v){
   const b=$('save');b.disabled=true;b.textContent='Preparing…';
   try{const buf=await build(v);if(!buf)return fail('No records in that range.');
