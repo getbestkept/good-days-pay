@@ -92,7 +92,7 @@ export async function handle(req: Request) {
       if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(b.token ?? "")) return out({ error: "gone" }, 404);
       const l = must(await db.from("invoice_links").select("user_id,invoice_id,path,data").eq("token", b.token).maybeSingle()) as { user_id: string; invoice_id: string; path: string; data: Record<string, unknown> } | null;
       if (!l) return out({ error: "gone" }, 404);
-      if (b.act === "open" && must(await db.rpc("record_open", { t: b.token }))) await push(l.user_id, `${l.data.to ?? "Your client"} opened your invoice`, `${l.data.number ?? ""}, ${money(Number(l.data.total) || 0)}`, l.invoice_id);
+      if (b.act === "open" && must(await db.rpc("record_open", { t: b.token }))) await push(l.user_id, `${l.data.to ?? "Your client"} opened your ${l.data.kind === "quote" ? "quote" : "invoice"}`, `${l.data.number ?? ""}, ${money(Number(l.data.total) || 0)}`, l.invoice_id);
       return out({ ...l.data, pdf: db.storage.from("invoices").getPublicUrl(l.path).data.publicUrl });
     }
     return out({ error: "act" }, 400);
