@@ -40,7 +40,7 @@ button:disabled{opacity:.55;cursor:default}
 .row{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:14px 16px;border-radius:0;font-weight:400}
 .row:focus-visible{outline-offset:-3px}
 .row>span:first-child{flex:1}.row b{font-weight:700;display:block;overflow-wrap:anywhere}
-.row small{display:block;font-size:14px;color:var(--soft)}.row .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;font-size:14px;color:var(--soft)}.row .desc{white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}.row .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .r{text-align:right;flex:none}.amt{font-size:20px;display:block}
 .pay{background:var(--paid)}
 .owe{color:var(--link)}
@@ -106,11 +106,11 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:500;font-size:
 .tag.ok{background:light-dark(#d8efdf,#1d4a33);color:light-dark(#14532d,#c9f2d8)}
 .btns{display:flex;gap:10px}.btns button{flex:1;min-height:50px}
 
-textarea.f{height:auto;min-height:84px;padding:10px 12px;resize:vertical}
+textarea.gr{line-height:24px}textarea.f{height:auto;min-height:84px;padding:10px 12px;resize:vertical}
 .pick{list-style:none;margin:0;padding:0;border:1.5px solid var(--line);border-radius:10px;max-height:44dvh;overflow-y:auto}
 .pick li+li{border-top:1px solid var(--line)}.pick .chk{padding:8px 12px}.pick .chk span{flex:1}.pick small{display:block;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chips button{border-radius:24px;border:1.5px solid var(--line);font-weight:700;font-size:16px;padding-inline:14px}
-.lines{list-style:none;margin:0;padding:0;max-height:38dvh;overflow-y:auto}.lines li>span:last-child{flex:none}.lines li{display:flex;gap:12px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}.lines small{display:block;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.lines{list-style:none;margin:0;padding:0;max-height:38dvh;overflow-y:auto}.lines li>span:last-child{flex:none}.lines li{display:flex;gap:12px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}.lines small{display:block;white-space:pre-line;color:var(--soft);font-size:14px;overflow-wrap:anywhere}
 .asked{background:var(--paid);border-radius:14px;padding:14px;gap:12px}details.more{margin-top:-8px}summary{min-height:44px;padding:10px 0;font-weight:700;cursor:pointer}
 </style>
 <style>.login.card{padding:22px 18px 12px;max-width:460px}.login h2{font-size:24px}.err,.card .err,.del{color:light-dark(#b3261e,#ffb4ab)}.login .row2{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}.login h2{font-size:24px}</style>
@@ -171,7 +171,7 @@ const quoInv=q=>{const a=expenses.filter(e=>e.job?.quote===q.id).map(e=>e.id);re
 const quoSt=q=>quoInv(q)?['ok','Invoiced']:q.sentDate&&q.due&&q.due<today()?['bad','Expired']:openedAt(q.id)?['see','Opened']:q.sentDate?['snt','Sent']:['','Not sent'];
 const quoNum=(c,date,id)=>{const b='Q-'+initials(c)+date.slice(2).replace(/-/g,'');let n=b,k=1;while(quotes.some(q=>q.id!==id&&q.number.toLowerCase()===n.toLowerCase()))n=b+'-'+(++k);return n};
 const invOf=id=>invoices.find(i=>i.items.includes(id));
-const invLines=i=>i.quote?quoLines(i):i.sentDate?i.lines:moves().filter(e=>e.client===i.client&&i.items.includes(e.id)).sort((a,b)=>(a.date+(a.start||(a.job?'~':''))).localeCompare(b.date+(b.start||(b.job?'~':'')))||(a.job&&b.job?a.made-b.made:0)).map(e=>e.job?{date:e.date,...jobLine({...e.job,free:e.gst==='free'},e.gst||'')}:e.trip?{date:e.date,exp:true,km:e.trip.km,name:'Car travel, '+tripWay(e.trip),min:0,rate:e.chargeRate,travel:0,base:base(e),gst:gstOf(e),mode:e.gst||'',amount:earned(e)}:e.staff?{date:e.date,staff:e.staff.name,start:e.start,end:e.end,min:minsOf(e),rate:e.chargeRate,travel:0,place:'',base:base(e),gst:gstOf(e),mode:e.gst||'',amount:earned(e),text:e.description||''}:e.kind==='exp'?{date:e.date,exp:true,name:[e.description||(e.items||[]).map(k=>k.name).join(', ')||e.category||'Expense',e.merchant].filter(Boolean).join(', '),min:0,rate:base(e),travel:0,base:base(e),gst:gstOf(e),mode:e.gst||'',amount:earned(e)}:({date:e.date,start:e.start,end:e.end,min:worked(e),rate:e.rate,travel:e.travel||0,place:e.place||'',base:base(e),gst:gstOf(e),mode:e.gst||'',amount:earned(e),text:[e.category,e.description,...customs(e).map(o=>o.label+': '+o.value)].filter(Boolean).join(', ')}));
+const invLines=i=>i.quote?quoLines(i):i.sentDate?i.lines:moves().filter(e=>e.client===i.client&&i.items.includes(e.id)).sort((a,b)=>(a.date+(a.start||(a.job?'~':''))).localeCompare(b.date+(b.start||(b.job?'~':'')))||(a.job&&b.job?a.made-b.made:0)).map(e=>e.job?{date:e.date,...jobLine({...e.job,free:e.gst==='free'},e.gst||'')}:e.trip?{date:e.date,exp:true,km:e.trip.km,name:'Car travel, '+tripWay(e.trip),min:0,rate:e.chargeRate,travel:0,base:base(e),gst:gstOf(e),mode:e.gst||'',amount:earned(e)}:e.staff?{date:e.date,staff:e.staff.name,start:e.start,end:e.end,min:minsOf(e),rate:e.chargeRate,travel:0,place:'',base:base(e),gst:gstOf(e),mode:e.gst||'',amount:earned(e),text:e.description||''}:e.kind==='exp'?{date:e.date,exp:true,name:[e.description||(e.items||[]).map(k=>k.name).join(', ')||e.category||'Expense',e.merchant].filter(Boolean).join(', '),min:0,rate:base(e),travel:0,base:base(e),gst:gstOf(e),mode:e.gst||'',amount:earned(e)}:({date:e.date,start:e.start,end:e.end,min:worked(e),rate:e.rate,travel:e.travel||0,place:e.place||'',base:base(e),gst:gstOf(e),mode:e.gst||'',amount:earned(e),text:[e.category,e.description,...customs(e).map(o=>o.label+': '+o.value)].filter(Boolean).join(e.description?.includes('\n')?'\n':', ')}));
 const invTotal=i=>invLines(i).reduce((t,l)=>t+l.amount,0);
 const invPaid=i=>entries.reduce((t,e)=>t+(e.kind==='pay'&&e.invoice===i.id?e.amount:0),0);
 const invSent=i=>i.sentDate?`Sent ${dy(i.sentDate)}, ${tm(i.sentTime)}`:'Not sent yet';
@@ -202,7 +202,7 @@ function render(){
   $('nav').hidden=false;for(const b of $('nav').children){const on=b.dataset.tab2===(['invoices','expenses','profile'].includes(p)?p:'');on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');b.querySelector('.dot')?.remove();if(b.dataset.tab2==='invoices'&&(news().length||invoices.some(i=>lateBy(i)>0)))b.insertAdjacentHTML('beforeend','<span class="dot" role="img" aria-label="needs attention"></span>')}
 }
 function homeView(){
-  const row=c=>{const l=ledger(c.id);return`<li><button class="row" data-go="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${money(c.rate)} an hour</small></span><span class="r"><span class="amt ${l.bal>0?'owe':''}">${money(Math.abs(l.bal))}</span><small>${status(l.bal)}</small></span></button></li>`};
+  const row=c=>{const l=ledger(c.id);return`<li><button class="row" data-go="${esc(c.id)}"><span><b>${esc(c.name)}</b></span><span class="r"><span class="amt ${l.bal>0?'owe':''}">${money(Math.abs(l.bal))}</span><small>${status(l.bal)}</small></span></button></li>`};
   const s=[...clients].sort((a,b)=>a.name.localeCompare(b.name)),on=s.filter(c=>!c.archived),off=s.filter(c=>c.archived);
   const all=clients.map(c=>ledger(c.id)),owed=all.reduce((t,l)=>t+Math.max(0,l.bal),0),e=all.reduce((t,l)=>t+l.e,0),up=e?Math.min(1,Math.max(0,1-owed/e)):0;
   return`<div class="wrap"><div class="band top"><h1>Good Day's Pay</h1></div>
@@ -276,7 +276,7 @@ function expView(){
   ${g.length?g.map(m=>`<p class="mon">${esc(dl(m.k+'-01',{month:'long',year:'numeric'}))}<span>${money(m.t)}</span></p><ul class="list">${m.r.map(row).join('')}</ul>`).join(''):`<p class="cap">No expenses in this period.</p>`}`
   :'<div class="empty"><h2>Add your first expense</h2><p>Keep the amount, shop and category, ready for your accountant. You can also charge an expense to a client.</p><button class="pri" data-do="exp">Add expense</button><h2 style="margin-top:32px">Do you pay staff?</h2><p>Enter the times once for everyone who worked, and their pay is worked out for you.</p><button class="sec" data-do="shift">Add staff hours</button></div>'))}
 const page=(t,h)=>`<div class="wrap"><div class="band top"><h1>${t}</h1></div>${h}</div>`;
-let invTab='inv';
+let invTab='quo';
 const quoItems=(a,who)=>`<ul class="list">${[...a].sort((x,y)=>y.made-x.made).map(q=>{const st=quoSt(q),k=quoInv(q);return`<li><button class="row" data-inv="${esc(q.id)}"><span><b>${esc(who?(clients.find(c=>c.id===q.client)?.name||''):q.number)}</b><small><span class="tag ${st[0]}">${st[1]}</span></small>${stLine(q,true)?`<small>${esc(stLine(q,true))}</small>`:''}${who?`<small>${esc(q.number)}</small>`:''}<small class="one">${esc(q.lines.map(l=>l.name).join(', '))}</small></span><span class="r"><span class="amt">${money(invTotal(q))}</span><small>${k?esc(k.number):q.due?'Until '+esc(dl(q.due,{day:'numeric',month:'short'})):''}</small></span></button></li>`}).join('')}</ul>`;
 const noQuo='<div class="empty" style="padding-top:12px"><h2>No quotes yet</h2><p>List the work and the price, and send it before you start. When they say yes, one tap turns it into an invoice.</p></div>';
 function allQuo(){
@@ -285,9 +285,9 @@ function allQuo(){
   return'<button class="pri wide" data-do="quote">Create quote</button>'+(quotes.length?Object.entries(g).map(([n,[t]])=>{const a=quotes.filter(q=>k(q)===n);return a.length?`<p class="mon">${t}<span>${a.length}</span></p>${quoItems(a,true)}`:''}).join(''):noQuo)}
 const invTabs=()=>`<div class="tabs" role="tablist" style="margin:0 0 16px">${[['quo','Quotes'],['inv','Invoices']].map(([k,t])=>`<button role="tab" aria-selected="${k===invTab}" data-itab="${k}">${t}</button>`).join('')}</div>`;
 function allInv(){
-  if(invTab==='quo')return page('Invoices',invTabs()+allQuo());
+  if(invTab==='quo')return page('Quotes and invoices',invTabs()+allQuo());
   const g=[['Overdue',i=>lateBy(i)>0],['Waiting for payment',i=>i.sentDate&&dueLeft(i)>0&&!(lateBy(i)>0)],['Not sent yet',i=>!i.sentDate&&(dueLeft(i)>0||!invTotal(i))],['Paid',i=>invTotal(i)>0&&!dueLeft(i)]],sumL=f=>invoices.filter(f).reduce((k,i)=>k+dueLeft(i),0),late=sumL(g[0][1]),wait=sumL(g[1][1]),out=invoices.filter(i=>g[0][1](i)||g[1][1](i)).length;
-  return page('Invoices',invTabs()+(clients.length?'<button class="pri wide" data-do="invoice">Create invoice</button>':'')+(invoices.length?`<section class="card"><p class="cap" style="margin:0">Outstanding${out?`, ${out} ${out===1?'invoice':'invoices'}`:''}</p><p class="big" style="color:var(--ink);margin:2px 0 0">${money(late+wait)}</p>${late?`<p class="err" style="margin:6px 0 0">${money(late)} is overdue</p>`:''}</section>${g.map(([t,f])=>{const a=invoices.filter(f);return a.length?`<p class="mon">${t}<span>${a.length}</span></p>${invItems(a,true)}`:''}).join('')}`:`<div class="empty"><h2>No invoices yet</h2><p>Choose hours you have logged, or type what you are charging for.</p>${clients.length?'':'<button class="pri" data-do="client">Add a client first</button>'}</div>`))}
+  return page('Quotes and invoices',invTabs()+(clients.length?'<button class="pri wide" data-do="invoice">Create invoice</button>':'')+(invoices.length?`<section class="card"><p class="cap" style="margin:0">Outstanding${out?`, ${out} ${out===1?'invoice':'invoices'}`:''}</p><p class="big" style="color:var(--ink);margin:2px 0 0">${money(late+wait)}</p>${late?`<p class="err" style="margin:6px 0 0">${money(late)} is overdue</p>`:''}</section>${g.map(([t,f])=>{const a=invoices.filter(f);return a.length?`<p class="mon">${t}<span>${a.length}</span></p>${invItems(a,true)}`:''}).join('')}`:`<div class="empty"><h2>No invoices yet</h2><p>Choose hours you have logged, or type what you are charging for.</p>${clients.length?'':'<button class="pri" data-do="client">Add a client first</button>'}</div>`))}
 // the phone's clock may run behind the server's, so go by the later of the two
 const markSeen=()=>lsSet('news-'+user,new Date(Math.max(Date.now(),...links.map(l=>Date.parse(l.first_opened)||0))).toISOString());
 // ---- what happened since the person last looked
@@ -324,9 +324,9 @@ function clientView(c){
   const l=ledger(c.id),g=[];
   for(const r of [...l.rows].reverse()){const k=r.x.date.slice(0,7);if(g.at(-1)?.k!==k)g.push({k,r:[],m:0});g.at(-1).r.push(r);if(r.x.kind==='work')g.at(-1).m+=worked(r.x)}
   const works=l.rows.some(r=>r.x.kind!=='pay'),tabs=biz?.invoices!==false,t=tabs&&tab!=='rec'&&tab;
-  const line=({x,bal})=>{const pay=x.kind==='pay',ex=x.kind==='exp',extra=pay?[x.note]:ex?[x.trip&&tripWay(x.trip),x.staff&&x.chargeRate&&money(x.chargeRate)+'/h',x.merchant,x.description,gstOf(x)&&'GST '+money(gstOf(x))]:[[x.place,x.travel&&'Travel '+money(x.travel),x.gst==='add'&&'GST '+money(gstOf(x)),x.gst==='free'&&'GST-free'].filter(Boolean).join(', '),x.category,x.description,...customs(x).map(o=>o.label+': '+o.value)];
+  const line=({x,bal})=>{const pay=x.kind==='pay',ex=x.kind==='exp',extra=pay?[x.note]:ex?[x.trip&&tripWay(x.trip),x.merchant,gstOf(x)&&'GST '+money(gstOf(x))]:[[x.place,x.travel&&'Travel '+money(x.travel),x.gst==='add'&&'GST '+money(gstOf(x)),x.gst==='free'&&'GST-free'].filter(Boolean).join(', '),x.category,...customs(x).map(o=>o.label+': '+o.value)];
     const more=[...(!pay&&!ex&&x.rate!==c.rate?[money(x.rate)+'/h']:[]),...extra,(k=>k&&k.number+(pay?'':k.sentDate?', sent':', not sent'))(pay?invoices.find(i=>i.id===x.invoice):invOf(x.id))].filter(Boolean).join(' · ');
-    return`<li><button class="row ${pay?'pay':''}" data-edit="${esc(x.id)}"><span><b>${esc(dl(x.date))}</b><small>${pay?'Payment, '+esc(x.method.toLowerCase()):x.trip?`Trip, ${esc(kmT(x.trip.km))}`:x.job?x.job.quote?`Quoted work, ${esc(x.job.number)}`:'Other work':x.staff?`${esc(x.staff.name)}, ${esc(tm(x.start))} to ${esc(tm(x.end))}`:ex?'Expense, '+esc((x.category||'Other').toLowerCase()):`${esc(tm(x.start))} to ${esc(tm(x.end))}`}</small>${more?`<small class="one">${esc(more)}</small>`:''}</span><span class="r"><span class="amt">${pay?'−'+money(x.amount):money(earned(x))}</span><small>${pay?esc(tm(x.time)):ex?x.staff?dur(minsOf(x)):'':dur(worked(x))}</small><small>Balance ${money(bal)}</small></span></button></li>`};
+    return`<li><button class="row ${pay?'pay':''}" data-edit="${esc(x.id)}"><span><b>${esc(dl(x.date))}</b><small>${pay?'Payment, '+esc(x.method.toLowerCase()):x.trip?`Trip, ${esc(kmT(x.trip.km))}`:x.job?x.job.quote?`Quoted work, ${esc(x.job.number)}`:'Other work':x.staff?`${esc(x.staff.name)}, ${esc(tm(x.start))} to ${esc(tm(x.end))}`:ex?'Expense, '+esc((x.category||'Other').toLowerCase()):`${esc(tm(x.start))} to ${esc(tm(x.end))}`}</small>${more?`<small class="one">${esc(more)}</small>`:''}${!pay&&x.description?`<small class="desc">${esc(x.description)}</small>`:''}</span><span class="r"><span class="amt">${pay?'−'+money(x.amount):money(earned(x))}</span><small>${pay?esc(tm(x.time)):ex?x.staff?dur(minsOf(x)):'':dur(worked(x))}</small><small>Balance ${money(bal)}</small></span></button></li>`};
   return`<div class="band"><div class="wrap"><div class="top"><button class="back link" data-do="home">‹ Clients</button><button class="link" data-do="settings">Edit</button></div>
   <section class="hero" style="--up:${l.e?Math.min(1,l.p/l.e).toFixed(2):0}"><h1 class="name">${esc(c.name)}</h1><p class="cap">${l.bal<0?'Paid ahead':'Balance owing'}</p><p class="big" style="--n:${money(Math.abs(l.bal)).length}">${money(Math.abs(l.bal))}</p>
   ${l.rows.length?`<small>${dur(l.m)} worked, ${money(l.e)} charged, ${money(l.p)} received</small>`:''}</section>
@@ -383,6 +383,7 @@ const cfRow=f=>`<div class="cf"><input class="f" id="f-cf-${esc(f.id)}" data-cf=
 const missing=()=>[[!biz?.name,'name'],[!biz?.abn,'ABN'],[!biz?.email&&!biz?.phone,'email or phone'],[!(biz?.bankAcc&&biz?.bsb&&biz?.acc)&&!biz?.payid&&!biz?.paypal,'how to pay you']].filter(k=>k[0]).map(k=>k[1]);
 const needBiz=q=>{const m=missing().filter(k=>!q||k!=='how to pay you');return m.length?`<div class="warn">Missing from your details: ${m.join(', ')}.<br><button type="button" data-do="bizback">Fill in My details</button></div>`:''};
 const blocked=i=>!invLines(i).length?'Everything on this invoice was deleted. Choose the lines again.':i.sentDate?'':!biz?.name?'Fill in My details first, so it shows who it is from.':!i.quote&&invLines(i).some(taxed)&&!biz.abn?'A tax invoice must show your ABN. Add it in My details.':'';
+const descr=(v,ph,m)=>`<label for="f-description">${v.lab||'Description (optional)'}<textarea class="f gr" id="f-description" name="description" rows="2" maxlength="${m}" placeholder="${ph}">${esc(v.description||'')}</textarea></label>`;
 const area=(n,l,v,ph,hint)=>`<label for="f-${n}">${l}<textarea class="f" id="f-${n}" name="${n}" maxlength="600" placeholder="${ph}">${esc(v)}</textarea></label>${hint?`<p class="hint" style="margin-top:-10px">${hint}</p>`:''}`;
 function open(type,clientId,id,vals,pre){
   const c=clients.find(x=>x.id===clientId),x=(['mail','view'].includes(type)?[...invoices,...quotes]:['invoice','inv'].includes(type)?invoices:['quote','quo'].includes(type)?quotes:['exp','shift','trip','job'].includes(type)?expenses:['mat','matedit','price'].includes(type)?mats:entries).find(e=>e.id===id);
@@ -399,7 +400,7 @@ function open(type,clientId,id,vals,pre){
     ${o.break||v.breakMin?inp('breakMin','Unpaid break (minutes)',v.breakMin||'','inputmode="numeric" placeholder="0"'):''}
     ${o.travel||v.travel?inp('travel','Travel charge ($)',v.travel?plain(v.travel):'','inputmode="decimal" placeholder="0"'):''}
     ${o.category||v.category?inp('category','Category',v.category||'','list="cats" maxlength="80"')+`<datalist id="cats">${cats.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`:''}
-    ${o.description||v.description?inp('description','Description',v.description||'','maxlength="500"'):''}
+    ${o.description||v.description?descr({lab:'Description',description:v.description},'',500):''}
     ${cf.map(f=>inp('c_'+esc(f.id),esc(f.label),x?.custom?.[f.id]?.value||'','maxlength="500"')).join('')}
     ${fold('',`<div>${inp('rate','Hourly rate for this entry ($)',plain(v.rate),'inputmode="decimal"')}<p class="hint">Changes this entry only.</p></div>${form.tax?segs('sale',[['tax','Taxable'],['free','GST-free']],v.gst==='free'?'free':'tax','GST on this entry'):''}`)}<div class="sum"><span id="sumH"></span><b id="sumA"></b></div>${foot(x&&'Delete this entry')}`;
   }else if(type==='pay'){
@@ -416,7 +417,7 @@ function open(type,clientId,id,vals,pre){
     ${biz?.gst||v.tax?`<div>${inp('tax','GST in that total ($, optional)',v.tax?plain(v.tax):'','inputmode="decimal"')}<button type="button" class="now" id="taxNow" data-do="taxnow" hidden></button></div>`:''}
     ${inp('merchant','Shop or supplier',v.merchant||'','maxlength="80" list="shops"')}<datalist id="shops">${shops.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
     <label for="f-category">Category<select class="f" id="f-category" name="category"><option value="">Choose</option>${cats.map(k=>`<option ${k===(x?v.category||'Other':'')?'selected':''}>${esc(k)}</option>`).join('')}<option value="+new">New category…</option></select></label><div id="g-newcat">${inp('newcat','Name of the new category','','maxlength="40"')}</div>
-    ${inp('date','Date',v.date,'type="date"')}${inp('description','Description (optional)',v.description||'','maxlength="300" placeholder="e.g. Paint for front room"')}
+    ${inp('date','Date',v.date,'type="date"')}${descr({description:v.description},'e.g. Paint for front room',500)}
     ${forClient(v,cs,`${inp('charge','Amount to charge ($)',plain(v.charge||v.amount),'inputmode="decimal"')}<p class="hint">${biz?.gst?'GST is included in this amount. ':''}It is added to what they owe, and you can put it on an invoice.</p>`)}${foot(x&&'Delete this expense')}`;
   }else if(type==='shift'){
     const v=x||{date:today(),start:'',end:''},iv=x?.charge&&invOf(x.id),cs=clients.filter(k=>!k.archived||k.id===v.client).sort((a,b)=>a.name.localeCompare(b.name));
@@ -426,7 +427,7 @@ function open(type,clientId,id,vals,pre){
     ${inp('date','Date',v.date,'type="date"')}<div class="two">${pick5('start','Start',v.start)}${pick5('end','Finish',v.end)}</div>${inp('breakMin','Unpaid break (minutes)',v.breakMin||'','inputmode="numeric" placeholder="0"')}
     ${x?inp('rate','Hourly pay ($)',plain(v.rate),'inputmode="decimal"'):''}
     ${forClient(v,cs,`${inp('chargeRate','Charge per hour, each person ($)',plain(v.chargeRate),'inputmode="decimal"')}<p class="hint">${biz?.gst==='add'?'10% GST is added on top. ':biz?.gst==='inc'?'GST is included in this rate. ':''}This can be different from what you pay. Their invoice shows each person’s name, times and this rate, never what you pay them.</p>`)}
-    ${inp('description','Description (optional)',v.description||'','maxlength="300"')}<div class="sum"><span id="sumH"></span><b id="sumA"></b></div>${foot(x&&'Delete these hours')}`;
+    ${descr({description:v.description},'',500)}<div class="sum"><span id="sumH"></span><b id="sumA"></b></div>${foot(x&&'Delete these hours')}`;
   }else if(type==='mat'){
     const a=matHist(x.id),z=a.at(-1),v=matMove(a),by=new Map();for(const k of a)if(k.shop)by.set(k.shop,k);const sh=[...by.values()].sort((p,q)=>p.price-q.price);
     h=`<div class="hd"><div><h2 id="dt">${esc(x.name)}</h2></div><button type="button" class="link" data-do="cancel">Close</button></div>
@@ -546,7 +547,7 @@ function open(type,clientId,id,vals,pre){
   if(type==='invoice'){const w=values();form.autoDue=addDays(w.date||today(),biz?.terms??14);form.auto=w.number===numFor(c,w.date||today(),id)?w.number:null;if(!w.summary)F.elements.summary.value=form.autoSum=defSum(pickedDates())}
   if(type==='exp'){form.autoAmt=!x||x.amount===(x.items||[]).reduce((t,k)=>t+Math.round(k.qty*k.price),0);sumItems();form.autoCharge=!x?.charge||x.charge===x.amount}
   if(type==='work'&&vals)form.gst=vals.gst??form.gst;
-  syncT();shape();sum();if(!$('dlg').open){$('dlg').showModal();$('dt').tabIndex=-1;$('dt').focus({preventScroll:true})}$('dlg').scrollTop=0;
+  syncT();shape();sum();if(!$('dlg').open){$('dlg').showModal();$('dt').tabIndex=-1;$('dt').focus({preventScroll:true})}F.querySelectorAll('textarea.gr').forEach(grow);$('dlg').scrollTop=0;
   if(type==='quote')form.auto=x?null:$('form').elements.number.value;
   if(!vals&&!id&&type==='pay')F.elements.amount.focus();if(!vals&&type==='client'&&!c)F.elements.name.focus();
 }
@@ -564,6 +565,10 @@ const must=(t,v)=>({work:['date','start','end','rate'],pay:['amount','date','tim
   trip:['from','odo1','km','date','client','chargeRate',...(v.dist==='km'||v.odo2?['to','odo2']:[])],job:['name','qty','price','date'],quote:['client','date','number'],invoice:['date','number','summary'],client:['name','rate'],biz:['name','abn'],
   matedit:['name','unit','unit2','price','date'],price:['price','date'],mail:['to','subject'],inv:['sentDate','sentTime']})[t]||[];
 function stars(t,v){const m=must(t,v);for(const e of $('form').querySelectorAll('label[for^="f-"],[id^="l-"]')){const n=(e.htmlFor||e.id).slice(2),on=m.includes(n),i=e.querySelector('.rq');if(on&&!i)e.firstChild.after(Object.assign(document.createElement('span'),{className:'rq',textContent:' *'}));else if(!on)i?.remove();const c=$('h-'+n)||$('form').elements[n];if(c?.setAttribute)on?c.setAttribute('aria-required','true'):c.removeAttribute('aria-required')}}
+// choosing a start time moves an untouched finish time to the same hour, so there is less to scroll
+function endFollows(k){const F=$('form').elements;if(k==='end')form.autoEnd=false;else if(k==='start'&&F.end&&F.start.value&&(!F.end.value||form.autoEnd)){F.end.value=F.start.value;form.autoEnd=true;syncT()}}
+// a description box grows with its text, up to five lines
+const grow=e=>{e.style.height='auto';e.style.height=Math.min(e.scrollHeight+3,144)+'px'};
 // show only the fields that the current choices need
 function shape(){const t=form?.type,v=t&&values();if(t)stars(t,v);const sh=(i,on)=>{const e=$(i);if(e)e.hidden=!on};
   if(t==='mail'){const nx=iOS&&v.app&&v.app!=='Other'?v.app:'your email app',share=v.how!=='link'&&canShare;sh('g-app2',iOS||!share);sh('g-copym',v.app==='Gmail'&&share);$('save').textContent=canShare?'Continue':'Open email';
@@ -767,7 +772,7 @@ async function build({who,other,from,to}){
   cols.forEach((c,i)=>{const k=ws.getColumn(i+1);k.width=c[1];if(c[3])k.numFmt=c[3]});
   tot.font={bold:true};ws.getRow(2).eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF16243C'}}});
   ws.autoFilter={from:{row:2,column:1},to:{row:n,column:cols.length}};
-  ws.eachRow(q=>q.eachCell(c=>{const v=c.value?.formula?c.result:c.value;if(typeof v==='number'&&!Number.isFinite(v)||v instanceof Date&&isNaN(v))throw new Error('bad cell '+c.address)}));
+  ws.eachRow(q=>q.eachCell(c=>{const v=c.value?.formula?c.result:c.value;if(typeof v==='number'&&!Number.isFinite(v)||v instanceof Date&&isNaN(v))throw new Error('bad cell '+c.address);if(typeof v==='string'&&v.includes('\n'))c.alignment={...c.alignment,wrapText:true,vertical:'top'}}));
   return wb.xlsx.writeBuffer()}
 async function exportX(v){
   const b=$('save');b.disabled=true;b.textContent='Preparing…';
@@ -905,10 +910,10 @@ document.addEventListener('click',e=>{
   if('xsel'in d){for(const k of $('form').querySelectorAll('.pick input'))k.checked=!!d.xsel;return}
   if('sel'in d){for(const k of document.querySelectorAll('[data-m]'))k.checked=d.sel!=='none'&&k.dataset.m.startsWith(d.sel);reSum();sum();return}
   if(d.tab){tab=d.tab;render();$('view').querySelector(`[data-tab=${tab}]`)?.focus({preventScroll:true});return}
-  if(d.now){$('form').elements[d.now].value=now5();syncT();sum();return}
+  if(d.now){$('form').elements[d.now].value=now5();endFollows(d.now);syncT();sum();return}
   if(d.full){$('form').elements.amount.value=plain(+d.full);return}
   if(b.id==='toastUndo'){$('toast').hidden=true;undo?.();return}
-  if('tab2'in d){location.hash=d.tab2;return}
+  if('tab2'in d){if(d.tab2==='invoices'){invTab='quo';if(location.hash==='#invoices')render()}location.hash=d.tab2;return}
   switch(d.do){case'install':ask.prompt();ask.userChoice.then(()=>{ask=null;render()});break;case'copyto':copyTo(clients.find(k=>k.id===form.clientId).email);break;case'copy':sendCopy(b);break;case'google':withGoogle(b);break;case'copymsg':copyTo($('f-body').value);break;case'join':case'enter':login(d.do);break;case'hello':hello();break;case'home':location.hash='';break;case'signout':signOut();break;case'forgot':forgot();break;case'client':open('client');break;case'settings':open('client',c.id);break;case'work':case'pay':open(d.do,c.id);break;
    case'biz':open('biz');break;case'exp':open('exp');break;case'trip':open('trip');break;case'matnew':open('matedit');break;case'matedit':open('matedit',undefined,form.id);break;case'newprice':open('price',undefined,form.id);break;case'additem':$('mis').insertAdjacentHTML('beforeend',matRow());sumItems();$('mis').lastElementChild.querySelector('select').focus();break;case'rmitem':b.closest('.mi').remove();sumItems();break;case'shift':open('shift');break;case'staff':open('staff');break;case'staffback':open('staff',undefined,undefined,undefined,{back:{type:'shift',vals:{v:values(),newId:form.newId,touched:form.touched}}});break;case'addstaff':$('srs').insertAdjacentHTML('beforeend',staffRow({id:uid(),name:'',rate:null}));$('srs').lastElementChild.querySelector('input').focus();break;case'taxnow':{const a=cents($('form').elements.amount.value);if(a)$('form').elements.tax.value=plain(Math.round(a/11));shape();break}case'invoice':c||clients.length===1?open('invoice',(c||clients[0]).id):open('pickc');break;
    case'bizback':open('biz',undefined,undefined,undefined,{back:{type:form.type,clientId:form.clientId,id:form.id,vals:form.type==='invoice'?{v:values(),newId:form.newId,lines:readQuo().map(({name,qty,price,free})=>({name,qty,price,free}))}:undefined}});break;
@@ -922,7 +927,7 @@ $('form').addEventListener('click',e=>{if(e.target.matches('#pv canvas')){const 
 const reSum=()=>{const s=$('form').elements.summary;if(s&&s.value===form.autoSum)s.value=form.autoSum=defSum(pickedDates())};
 $('form').addEventListener('submit',e=>{e.preventDefault();if(!$('save').disabled)submit()});
 $('form').addEventListener('change',e=>{if(e.target.matches('[data-k]'))e.target.closest('[data-sr]').querySelector('[data-ab]').hidden=e.target.value!=='abn';if(e.target.matches('[data-un]'))sumItems()});
-$('form').addEventListener('input',e=>{const tk=e.target.dataset.t;if(tk){const h=$('h-'+tk).value;$('f-'+tk).value=h?h+':'+$('m-'+tk).value:''}
+$('form').addEventListener('input',e=>{if(e.target.matches('textarea.gr'))grow(e.target);const tk=e.target.dataset.t;if(tk){const h=$('h-'+tk).value;$('f-'+tk).value=h?h+':'+$('m-'+tk).value:'';endFollows(tk)}
   if(form&&['date','time'].includes(tk||e.target.name))form.touched=true;
   const n=e.target.name,F=$('form').elements;
   if(form?.type==='shift'&&n==='chargeRate')form.autoCr=false;
