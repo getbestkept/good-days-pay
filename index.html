@@ -787,7 +787,7 @@ async function build({who,other,from,to}){
    ...[...extra].map(([k,l])=>[l,20,r=>customs(r.x).filter(o=>o.label.toLowerCase()===k).map(o=>o.value).join(', ')||null]),
    ['Invoice',13,r=>(r.x.kind==='pay'?invoices.find(i=>i.id===r.x.invoice):invOf(r.x.id))?.number||null],['Invoice sent',20,N(x=>{const i=invOf(x.id);return i?.sentDate?new Date(xd(i.sentDate).getTime()+mins(i.sentTime)*60000):null}),'dd/mm/yyyy h:mm AM/PM'],
    ['Paid date',12,P(x=>xd(x.date)),D],['Paid time',11,P(x=>xt(x.time)),T],['Received',13,P(x=>x.amount/100),$f],['Paid by',15,P(x=>x.method)],['Payment note',24,P(x=>x.note||null)],['Balance',13,r=>r.bal==null?null:r.bal/100,$f]];
-  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Work hours',{views:[{state:'frozen',xSplit:1,ySplit:2}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  const wb=new ExcelJS.Workbook(),sm=wb.addWorksheet('Summary',{pageSetup:{orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0}}),ws=wb.addWorksheet('All records',{views:[{state:'frozen',xSplit:1,ySplit:2}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
   const n=rows.length+2,vals=rows.map(r=>cols.map(c=>c[2](r))),at=h=>cols.findIndex(c=>c[0]===h),L=i=>ws.getColumn(i+1).letter;
   const tot=ws.getRow(1);tot.getCell(1).value='Total of rows shown';
   const add=i=>vals.reduce((s,v)=>s+(v[i]||0),0);
@@ -797,8 +797,38 @@ async function build({who,other,from,to}){
   cols.forEach((c,i)=>{const k=ws.getColumn(i+1);k.width=c[1];if(c[3])k.numFmt=c[3]});
   tot.font={bold:true};ws.getRow(2).eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF16243C'}}});
   ws.autoFilter={from:{row:2,column:1},to:{row:n,column:cols.length}};
-  ws.eachRow(q=>q.eachCell(c=>{const v=c.value?.formula?c.result:c.value;if(typeof v==='number'&&!Number.isFinite(v)||v instanceof Date&&isNaN(v))throw new Error('bad cell '+c.address);if(typeof v==='string'&&v.includes('\n'))c.alignment={...c.alignment,wrapText:true,vertical:'top'}}));
+  summary(sm,{cols,vals,rows,n,L,at,who,other,from,to});
+  for(const w of[sm,ws])w.eachRow(q=>q.eachCell(c=>{c.font={name:'Calibri',family:2,size:11,...c.font};const v=c.value?.formula?c.result:c.value;if(typeof v==='number'&&!Number.isFinite(v)||v instanceof Date&&isNaN(v))throw new Error('bad cell '+c.address);if(typeof v==='string'&&v.includes('\n'))c.alignment={...c.alignment,wrapText:true,vertical:'top'}}));
   return wb.xlsx.writeBuffer()}
+/* The first sheet: totals for an accountant. Each one is a formula over the All records sheet, so any number can be traced and stays right if a record is corrected there. */
+function summary(sm,{cols,vals,rows,n,L,at,who,other,from,to}){
+  const $f='"$"#,##0.00;[Red]-"$"#,##0.00',R=h=>`'All records'!$${L(at(h))}$3:$${L(at(h))}$${n}`,r2=k=>Math.round(k*100)/100,low=k=>String(k??'').toLowerCase();
+  const total=(h,by,key)=>r2(vals.reduce((t,v)=>t+(!by||low(v[at(by)])===low(key)?v[at(h)]||0:0),0));
+  // Excel reads * ? ~ and a leading < > = as search rules, so names with those keep a plain number
+  const sum=(h,by,key,cell)=>{const result=total(h,by,key);return !by?{formula:`SUM(${R(h)})`,result}:/[*?~]|^[<>=]/.test(key)?result:{formula:`SUMIFS(${R(h)},${R(by)},${cell})`,result}};
+  const uniq=h=>{const m=new Map();for(const v of vals)if(v[at(h)]&&!m.has(low(v[at(h)])))m.set(low(v[at(h)]),v[at(h)]);return[...m.values()].sort((a,b)=>a.localeCompare(b))};
+  const line=(a,fmt)=>{const q=sm.addRow(a);(fmt||[]).forEach((f,k)=>{if(f)q.getCell(k+1).numFmt=f});return q};
+  const head=(t,h)=>{sm.addRow([]);sm.addRow([t]).font={bold:true,size:13};if(h)sm.addRow(h).eachCell((c,k)=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF16243C'}};if(k>1&&!['Type','ABN'].includes(c.value))c.alignment={horizontal:'right'}})};
+  const foot2=(first,from2,to2,fmt)=>{const last=sm.rowCount,a=['Total'];for(let k=from2;k<=to2;k++){const c=String.fromCharCode(64+k);let t=0;for(let q=first;q<=last;q++){const v=sm.getCell(c+q).value;t+=v?.formula?v.result||0:v||0}a[k-1]={formula:`SUM(${c}${first}:${c}${last})`,result:r2(t)}}const q=line(a,fmt);q.font={bold:true};q.eachCell({includeEmpty:true},c=>{c.border={top:{style:'thin'}}})};
+  sm.columns=[{width:34},{width:16},{width:16},{width:16},{width:16},{width:16}];
+  sm.addRow([biz?.name||'Summary']).font={bold:true,size:16};if(biz?.abn)sm.addRow(['ABN '+abnFmt(biz.abn)]);
+  sm.addRow([from||to?`${from?longD(from):'The start'} to ${to?longD(to):longD(today())}`:'All dates, up to '+longD(today())]);
+  if(who&&(who.length<clients.length||!other&&expenses.some(e=>!e.client)))sm.addRow(['Only part of the records was chosen for this file']).font={italic:true};
+  const g1=total('GST'),g2=total('GST paid')-total('GST paid','Category','Personal'),pers=total('Spent','Category','Personal'),km=total('Km'),less=h=>({formula:`SUM(${R(h)})-SUMIFS(${R(h)},${R('Category')},"Personal")`,result:r2(total(h)-total(h,'Category','Personal'))});
+  head('Totals');
+  line(['Hours worked',sum('Hours')],[,'0.00']);line([g1?'Charged to clients, including GST':'Charged to clients',sum('Charged')],[,$f]);if(g1)line(['GST in what was charged',sum('GST')],[,$f]);
+  line(['Received from clients',sum('Received')],[,$f]);const a=sm.rowCount;line(['Spent on the business',less('Spent')],[,$f]);const b=sm.rowCount;if(g2)line(['GST in what was spent',less('GST paid')],[,$f]);
+  line(['Received less spent',{formula:`B${a}-B${b}`,result:r2((sm.getCell('B'+a).value.result||0)-(sm.getCell('B'+b).value.result||0))}],[,$f]).font={bold:true};if(km)line(['Work kilometres',sum('Km')],[,'#,##0.0']);
+  const cl=uniq('Client').filter(k=>['Hours','Charged','Received'].some(h=>total(h,'Client',k)));
+  if(cl.length){const open=!from&&!to,h=['Hours','Charged',...(g1?['GST']:[]),'Received'],fm=[,'0.00',...h.slice(1).map(()=>$f),...(open?[$f]:[])];head('By client',['Client','Hours','Charged',...(g1?['GST in charged']:[]),'Received',...(open?['Still owing']:[])]);const f=sm.rowCount+1;
+    for(const k of cl){const q=sm.rowCount+1,e=String.fromCharCode(65+h.length);line([k,...h.map(z=>sum(z,'Client',k,'$A'+q)),...(open?[{formula:`C${q}-${e}${q}`,result:r2(total('Charged','Client',k)-total('Received','Client',k))}]:[])],fm)}foot2(f,2,h.length+1+(open?1:0),fm)}
+  const cat=uniq('Category').filter(k=>low(k)!=='personal'&&total('Spent','Category',k)),none=r2(vals.reduce((t,v)=>t+(v[at('Category')]?0:v[at('Spent')]||0),0));
+  if(cat.length||none||pers){const fm=[,$f,...(g2?[$f]:[])];head('Spending by category',['Category','Spent',...(g2?['GST in spent']:[])]);const f=sm.rowCount+1;
+    for(const k of cat){const q=sm.rowCount+1;line([k,sum('Spent','Category',k,'$A'+q),...(g2?[sum('GST paid','Category',k,'$A'+q)]:[])],fm)}if(none)line(['No category',none],fm);if(sm.rowCount>=f)foot2(f,2,g2?3:2,fm);
+    if(pers)line(['Personal, not counted above',pers],[,$f]).font={italic:true}}
+  const st=uniq('Staff');if(st.length){const fm=[,,,'0.00',$f];head('Staff and contractors',['Name','Type','ABN','Hours','Pay']);const f=sm.rowCount+1;
+    for(const k of st){const q=sm.rowCount+1,v=vals.filter(v=>low(v[at('Staff')])===low(k)),ty=new Set(v.map(z=>z[at('Staff type')]));line([k,ty.size>1?'Both':[...ty][0],v.findLast(z=>z[at('Staff ABN')])?.[at('Staff ABN')]??null,sum('Staff hours','Staff',k,'$A'+q),sum('Spent','Staff',k,'$A'+q)],fm)}foot2(f,4,5,fm)}
+  sm.addRow([]);for(const t of['Charged goes by the date of the work. Received goes by the date the money came in.','Every number comes from the All records sheet.'])sm.addRow([t]).font={italic:true,color:{argb:'FF52637D'}}}
 async function exportX(v){
   const b=$('save');b.disabled=true;b.textContent='Preparing…';
   try{const buf=await build(v);if(!buf)return fail('No records in that range.');
