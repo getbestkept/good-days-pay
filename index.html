@@ -380,7 +380,7 @@ const staffRow=k=>`<div class="sr mi" data-sr="${esc(k.id)}" style="grid-templat
 const cfRow=f=>`<div class="cf"><input class="f" id="f-cf-${esc(f.id)}" data-cf="${esc(f.id)}" aria-label="Field name" placeholder="Field name, e.g. Address" maxlength="40" value="${esc(f.label)}"><button type="button" data-do="rmcf">Remove</button></div>`;
 const missing=()=>[[!biz?.name,'name'],[!biz?.abn,'ABN'],[!biz?.email&&!biz?.phone,'email or phone'],[!(biz?.bankAcc&&biz?.bsb&&biz?.acc)&&!biz?.payid&&!biz?.paypal,'how to pay you']].filter(k=>k[0]).map(k=>k[1]);
 const needBiz=q=>{const m=missing().filter(k=>!q||k!=='how to pay you');return m.length?`<div class="warn">Missing from your details: ${m.join(', ')}.<br><button type="button" data-do="bizback">Fill in My details</button></div>`:''};
-const blocked=i=>!invLines(i).length?'Everything on this invoice was deleted. Choose the lines again.':i.sentDate?'':!biz?.name?'Fill in My details first, so it shows who it is from.':!i.quote&&!biz.abn?'You need an ABN to send invoices. Add it in My details.':'';
+const blocked=i=>!invLines(i).length?'Everything on this invoice was deleted. Choose the lines again.':i.sentDate?'':!biz?.name?'Fill in My details first, so it shows who it is from.':!i.quote&&invLines(i).some(taxed)&&!biz.abn?'A tax invoice must show your ABN. Add it in My details.':'';
 const area=(n,l,v,ph,hint)=>`<label for="f-${n}">${l}<textarea class="f" id="f-${n}" name="${n}" maxlength="600" placeholder="${ph}">${esc(v)}</textarea></label>${hint?`<p class="hint" style="margin-top:-10px">${hint}</p>`:''}`;
 function open(type,clientId,id,vals,pre){
   const c=clients.find(x=>x.id===clientId),x=(type==='mail'?[...invoices,...quotes]:['invoice','inv'].includes(type)?invoices:['quote','quo'].includes(type)?quotes:['exp','shift','trip','job'].includes(type)?expenses:['mat','matedit','price'].includes(type)?mats:entries).find(e=>e.id===id);
@@ -557,7 +557,7 @@ function copyMarks(){const m=clients.find(k=>k.id===form.clientId)?.email,t=$('f
   if($('copyT'))$('copyT').textContent=form.copied&&form.copied===m?'You copied the address, so your message is filled in for you. Gmail may join its lines.':'Gmail opens empty. Your message is copied when you tap Continue, so paste it there. Then type the first letters of their name in To.'}
 // the fields that must be filled in before this form can be saved, as things stand now
 const must=(t,v)=>({work:['date','start','end','rate'],pay:['amount','date','time'],exp:['amount','category','newcat','date','client','charge'],shift:['date','start','end','rate','client','chargeRate'],
-  trip:['from','odo1','km','date','client','chargeRate',...(v.dist==='km'||v.odo2?['to','odo2']:[])],job:['name','qty','price','date'],quote:['client','date','number'],invoice:['date','number','summary'],client:['name','rate'],biz:['name'],
+  trip:['from','odo1','km','date','client','chargeRate',...(v.dist==='km'||v.odo2?['to','odo2']:[])],job:['name','qty','price','date'],quote:['client','date','number'],invoice:['date','number','summary'],client:['name','rate'],biz:['name','abn'],
   matedit:['name','unit','unit2','price','date'],price:['price','date'],mail:['to','subject'],inv:['sentDate','sentTime']})[t]||[];
 function stars(t,v){const m=must(t,v);for(const e of $('form').querySelectorAll('label[for^="f-"],[id^="l-"]')){const n=(e.htmlFor||e.id).slice(2),on=m.includes(n),i=e.querySelector('.rq');if(on&&!i)e.firstChild.after(Object.assign(document.createElement('span'),{className:'rq',textContent:' *'}));else if(!on)i?.remove();const c=$('h-'+n)||$('form').elements[n];if(c?.setAttribute)on?c.setAttribute('aria-required','true'):c.removeAttribute('aria-required')}}
 // show only the fields that the current choices need
@@ -685,7 +685,7 @@ async function submit(){
     if(await put('entries',id||newId,{kind:'pay',client:clientId,date:v.date,time:v.time.slice(0,5),amount:a,method:v.method,note:v.note||'',invoice:v.invoice??x?.invoice??'',made:x?.made||Date.now()}))toast(`Saved. ${money(a)} received`);
   }else if(type==='biz'){
     const {invoices:on,reg,gmode,apply,...d}=v,gst=reg==='yes'?gmode:'',back=form.back;
-    if(on){if(!v.name)return fail('Enter your name or business name.','name');if(v.abn&&!abnOk(v.abn))return fail('That ABN is not valid. Check the 11 digits.','abn');
+    if(on){if(!v.name)return fail('Enter your name or business name.','name');if(!v.abn)return fail('Enter your ABN. You need one to send invoices.','abn');if(!abnOk(v.abn))return fail('That ABN is not valid. Check the 11 digits.','abn');
       if(v.bsb&&!/^\d{3}[- ]?\d{3}$/.test(v.bsb))return fail('A BSB has 6 digits, such as 123-456.','bsb');if(v.terms&&!/^\d{1,3}$/.test(v.terms))return fail('Days to pay must be a whole number.','terms')}
     const todo=apply&&gst!==(biz?.gst||'')?moves().filter(e=>e.kind!=='pay'&&(e.gst||'')!==gst&&!(gst&&e.gst==='free')&&!invOf(e.id)?.sentDate):[];
     if(todo.length){$('save').disabled=true;try{for(const{id:i,...e}of todo)await db.doc((e.kind==='exp'?'expenses/':'entries/')+i).set({...e,gst,...(e.staff?{charge:staffCharge(minsOf(e),e.chargeRate,gst)}:e.trip?{charge:tripCharge(e.trip.km,e.chargeRate,gst)}:e.job?{charge:jobLine(e.job,gst).amount}:{})})}catch(e){$('save').disabled=false;return fail(why(e))}}
