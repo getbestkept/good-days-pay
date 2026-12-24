@@ -40,7 +40,7 @@ button:disabled{opacity:.55;cursor:default}
 .row{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:14px 16px;border-radius:0;font-weight:400}
 .row:focus-visible{outline-offset:-3px}
 .row>span:first-child{flex:1}.row b{font-weight:700;display:block;overflow-wrap:anywhere}
-.row small{display:block;font-size:14px;color:var(--soft)}.tick{width:18px;height:18px;margin-left:7px;vertical-align:-3px}.tick circle{fill:#1f8a4c}.tick path{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.row .desc{white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}.row .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;font-size:14px;color:var(--soft)}.sug{margin-top:-10px;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}.sug button{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:0;background:none;color:var(--ink);text-align:left;font-size:16px;font-weight:400;line-height:22px;white-space:pre-line;overflow-wrap:anywhere}.sug button+button{border-top:1px solid var(--line)}.tick{width:18px;height:18px;margin-left:7px;vertical-align:-3px}.tick circle{fill:#1f8a4c}.tick path{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.row .desc{white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}.row .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .r{text-align:right;flex:none}.amt{font-size:20px;display:block}
 .pay{background:var(--paid)}
 .owe{color:var(--link)}
@@ -384,7 +384,7 @@ const cfRow=f=>`<div class="cf"><input class="f" id="f-cf-${esc(f.id)}" data-cf=
 const missing=()=>[[!biz?.name,'name'],[!biz?.abn,'ABN'],[!biz?.email&&!biz?.phone,'email or phone'],[!(biz?.bankAcc&&biz?.bsb&&biz?.acc)&&!biz?.payid&&!biz?.paypal,'how to pay you']].filter(k=>k[0]).map(k=>k[1]);
 const needBiz=q=>{const m=missing().filter(k=>!q||k!=='how to pay you');return m.length?`<div class="warn">Missing from your details: ${m.join(', ')}.<br><button type="button" data-do="bizback">Fill in My details</button></div>`:''};
 const blocked=i=>!invLines(i).length?'Everything on this invoice was deleted. Choose the lines again.':i.sentDate?'':!biz?.name?'Fill in My details first, so it shows who it is from.':!i.quote&&invLines(i).some(taxed)&&!biz.abn?'A tax invoice must show your ABN. Add it in My details.':'';
-const descr=(v,ph,m)=>`<label for="f-description">${v.lab||'Description (optional)'}<textarea class="f gr" id="f-description" name="description" rows="2" maxlength="${m}" placeholder="${ph}">${esc(v.description||'')}</textarea></label>`;
+const descr=(v,ph,m)=>`<label for="f-description">${v.lab||'Description (optional)'}<textarea class="f gr" id="f-description" name="description" rows="2" maxlength="${m}" placeholder="${ph}">${esc(v.description||'')}</textarea></label><div id="sug" class="sug" hidden></div>`;
 const area=(n,l,v,ph,hint)=>`<label for="f-${n}">${l}<textarea class="f" id="f-${n}" name="${n}" maxlength="600" placeholder="${ph}">${esc(v)}</textarea></label>${hint?`<p class="hint" style="margin-top:-10px">${hint}</p>`:''}`;
 function open(type,clientId,id,vals,pre){
   const c=clients.find(x=>x.id===clientId),x=(['mail','view'].includes(type)?[...invoices,...quotes]:['invoice','inv'].includes(type)?invoices:['quote','quo'].includes(type)?quotes:['exp','shift','trip','job'].includes(type)?expenses:['mat','matedit','price'].includes(type)?mats:entries).find(e=>e.id===id);
@@ -568,6 +568,13 @@ const must=(t,v)=>({work:['date','start','end','rate'],pay:['amount','date','tim
 function stars(t,v){const m=must(t,v);for(const e of $('form').querySelectorAll('label[for^="f-"],[id^="l-"]')){const n=(e.htmlFor||e.id).slice(2),on=m.includes(n),i=e.querySelector('.rq');if(on&&!i)e.firstChild.after(Object.assign(document.createElement('span'),{className:'rq',textContent:' *'}));else if(!on)i?.remove();const c=$('h-'+n)||$('form').elements[n];if(c?.setAttribute)on?c.setAttribute('aria-required','true'):c.removeAttribute('aria-required')}}
 // choosing a start time moves an untouched finish time to the same hour, so there is less to scroll
 function endFollows(k){const F=$('form').elements;if(k==='end')form.autoEnd=false;else if(k==='start'&&F.end&&F.start.value&&(!F.end.value||form.autoEnd)){F.end.value=F.start.value;form.autoEnd=true;syncT()}}
+/* Earlier descriptions that match the line being typed. Hours only offer this client's own, because the client may be looking at the screen. */
+const lineAt=e=>{const v=e.value,a=v.lastIndexOf('\n',e.selectionStart-1)+1,b=v.indexOf('\n',e.selectionStart);return[a,b<0?v.length:b]};
+function suggest(e){const[a,b]=lineAt(e),q=e.value.slice(a,b).trim().toLowerCase(),t=form.type,seen=new Set(e.value.split('\n').map(k=>k.trim().toLowerCase())),out=[];
+  if(q){const src=(t==='work'?entries.filter(k=>k.kind==='work'&&k.client===form.clientId):expenses.filter(k=>k.kind==='exp'&&!k.trip&&!k.job&&!!k.staff===(t==='shift'))).filter(k=>k.id!==form.id&&k.description).sort((x,y)=>y.date.localeCompare(x.date)||(y.made||0)-(x.made||0));
+    for(const k of src)for(const d of new Set([k.description,...k.description.split('\n')].map(z=>z.trim()))){const l=d.toLowerCase(),at=l.indexOf(q);if(!d||seen.has(l)||at<0||at&&q.length<2)continue;seen.add(l);out.push([at?1:0,d])}}
+  form.sug=out.sort((x,y)=>x[0]-y[0]).slice(0,4).map(k=>k[1]);const u=$('sug');u.hidden=!form.sug.length;u.innerHTML=form.sug.map((d,n)=>`<button type="button" data-sug="${n}">${esc(d)}</button>`).join('')}
+function useSug(n){const e=$('f-description'),[a,b]=lineAt(e),d=form.sug[n];e.setRangeText(d,a,b,'end');e.focus();grow(e);form.sug=[];$('sug').hidden=true}
 // a description box grows with its text, up to five lines
 const grow=e=>{e.style.height='auto';e.style.height=Math.min(e.scrollHeight+3,144)+'px'};
 // show only the fields that the current choices need
@@ -908,6 +915,7 @@ document.addEventListener('click',e=>{
   if(d.rmprice){rmPrice(b,d.rmprice);return}
   if(d.per){expPer=d.per;render();$('view').querySelector(`[data-per=${expPer}]`)?.focus({preventScroll:true});return}
   if(d.inv){const i=docOf(d.inv);if(i){const nw=news().filter(k=>k.i.id===i.id)[0];if(nw&&news().every(k=>k.i.id===i.id)){markSeen();render()}open(i.quote?'quo':'inv',i.client,i.id);loadPdf().catch(()=>{});pdfFonts().catch(()=>{})}return}
+  if('sug'in d){useSug(+d.sug);return}
   if('xsel'in d){for(const k of $('form').querySelectorAll('.pick input'))k.checked=!!d.xsel;return}
   if('sel'in d){for(const k of document.querySelectorAll('[data-m]'))k.checked=d.sel!=='none'&&k.dataset.m.startsWith(d.sel);reSum();sum();return}
   if(d.tab){tab=d.tab;render();$('view').querySelector(`[data-tab=${tab}]`)?.focus({preventScroll:true});return}
@@ -927,8 +935,10 @@ $('form').addEventListener('click',e=>{if(e.target.matches('#pv canvas')){const 
 // the suggested description follows the chosen days until it is edited
 const reSum=()=>{const s=$('form').elements.summary;if(s&&s.value===form.autoSum)s.value=form.autoSum=defSum(pickedDates())};
 $('form').addEventListener('submit',e=>{e.preventDefault();if(!$('save').disabled)submit()});
+// tapping a suggestion keeps the keyboard open
+$('form').addEventListener('mousedown',e=>{if(e.target.closest('[data-sug]'))e.preventDefault()});
 $('form').addEventListener('change',e=>{if(e.target.matches('[data-k]'))e.target.closest('[data-sr]').querySelector('[data-ab]').hidden=e.target.value!=='abn';if(e.target.matches('[data-un]'))sumItems()});
-$('form').addEventListener('input',e=>{if(e.target.matches('textarea.gr'))grow(e.target);const tk=e.target.dataset.t;if(tk){const h=$('h-'+tk).value;$('f-'+tk).value=h?h+':'+$('m-'+tk).value:'';endFollows(tk)}
+$('form').addEventListener('input',e=>{if(e.target.matches('textarea.gr')){grow(e.target);suggest(e.target)}const tk=e.target.dataset.t;if(tk){const h=$('h-'+tk).value;$('f-'+tk).value=h?h+':'+$('m-'+tk).value:'';endFollows(tk)}
   if(form&&['date','time'].includes(tk||e.target.name))form.touched=true;
   const n=e.target.name,F=$('form').elements;
   if(form?.type==='shift'&&n==='chargeRate')form.autoCr=false;
