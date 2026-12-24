@@ -40,7 +40,7 @@ button:disabled{opacity:.55;cursor:default}
 .row{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:14px 16px;border-radius:0;font-weight:400}
 .row:focus-visible{outline-offset:-3px}
 .row>span:first-child{flex:1}.row b{font-weight:700;display:block;overflow-wrap:anywhere}
-.row small{display:block;font-size:14px;color:var(--soft)}.how{margin:0;padding-left:22px;display:grid;gap:10px}.gl{width:22px;height:22px;vertical-align:-5px;fill:none;stroke:var(--brand,#2857a4);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.sug{margin-top:-10px;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}.sug button{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:0;background:none;color:var(--ink);text-align:left;font-size:16px;font-weight:400;line-height:22px;white-space:pre-line;overflow-wrap:anywhere}.sug button+button{border-top:1px solid var(--line)}.tick{width:18px;height:18px;margin-left:7px;vertical-align:-3px}.tick circle{fill:#1f8a4c}.tick path{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.row .desc{white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}.row .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;font-size:14px;color:var(--soft)}.chips [aria-pressed=true]{background:var(--sel);color:var(--card);border-color:var(--sel)}.how{margin:0;padding-left:22px;display:grid;gap:10px}.gl{width:22px;height:22px;vertical-align:-5px;fill:none;stroke:var(--brand,#2857a4);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.sug{margin-top:-10px;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}.sug button{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:0;background:none;color:var(--ink);text-align:left;font-size:16px;font-weight:400;line-height:22px;white-space:pre-line;overflow-wrap:anywhere}.sug button+button{border-top:1px solid var(--line)}.tick{width:18px;height:18px;margin-left:7px;vertical-align:-3px}.tick circle{fill:#1f8a4c}.tick path{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.row .desc{white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}.row .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .r{text-align:right;flex:none}.amt{font-size:20px;display:block}
 .pay{background:var(--paid)}
 .owe{color:var(--link)}
@@ -243,7 +243,7 @@ function tripList(){
   ${km>KMX?`<p style="margin:8px 0 0">This method stops at ${esc(kmT(KMX))} per car a year. Ask your accountant about the logbook method.</p>`:`<ul class="bars"><li><span>Up to ${esc(kmT(KMX))} per car</span><b>${Math.round(km/KMX*100)}%</b><i style="width:${Math.max(1,km/KMX*100)}%"></i></li></ul>`}
   <p style="margin:12px 0 0;font-size:14px">The rate already includes fuel, servicing, insurance and registration. If you claim this way, you can’t also claim those costs. Trips are not added to Spent. Driving between home and a regular workplace usually doesn’t count.</p></section>
   <button class="pri wide" data-do="trip">Add trip</button>${g.map(m=>`<p class="mon">${esc(dl(m.k+'-01',{month:'long',year:'numeric'}))}<span>${esc(kmT(m.t))}</span></p><ul class="list">${m.r.map(row).join('')}</ul>`).join('')}`
-  :'<div class="empty"><h2>Keep track of work driving</h2><p>Record where you drove and how far. The app adds up the kilometres for your tax year, and you can charge a trip to a client.</p><button class="pri" data-do="trip">Add trip</button></div>'}
+  :'<div class="empty"><h2>Keep track of work driving</h2><p>Record where you drove and how far. The app adds up the kilometres for the financial year, and you can charge a trip to a client.</p><button class="pri" data-do="trip">Add trip</button></div>'}
 // routes driven before, most used first
 const routes=()=>{const m=new Map();for(const e of trips().filter(e=>e.trip.to&&!e.trip.open)){const k=(e.trip.from+'|'+e.trip.to).toLowerCase(),o=m.get(k);if(!o||e.made>o.e.made)m.set(k,{n:(o?.n||0)+1,e});else o.n++}return[...m.values()].sort((a,b)=>b.n-a.n||b.e.made-a.e.made).slice(0,4).map(k=>k.e)};
 // a trip that has a start reading and is waiting for the end reading
@@ -258,7 +258,10 @@ const catsAll=()=>[...new Set([...CATS,...expenses.filter(e=>!e.trip&&!e.job).ma
 let expPer='month';
 const fyOf=s=>{const[y,m]=s.split('-').map(Number);return m>=7?y:y-1};
 const monday=s=>addDays(s,-(dObj(s).getDay()+6)%7);
-const PERS={week:['Week',s=>monday(s)===monday(today())],month:['Month',s=>s.slice(0,7)===today().slice(0,7)],year:['Tax year',s=>fyOf(s)===fyOf(today())],all:['All',()=>true]};
+// the dates an accountant asks for: BAS quarters start in July, October, January and April, and the financial year in July
+const RANGES=()=>{const t=today(),y=+t.slice(0,4),q=Math.floor((+t.slice(5,7)-1)/3),f=fyOf(t),Q=k=>{const a=new Date(Date.UTC(y,k*3,1)),b=new Date(Date.UTC(y,k*3+3,0));return[a.toISOString().slice(0,10),b.toISOString().slice(0,10)]},F=k=>[k+'-07-01',k+1+'-06-30'];
+  return[['Last quarter',...Q(q-1)],['This quarter',...Q(q)],['Last FY',...F(f-1)],['This FY',...F(f)],['All dates','','']]};
+const PERS={week:['Week',s=>monday(s)===monday(today())],month:['Month',s=>s.slice(0,7)===today().slice(0,7)],year:['This FY',s=>fyOf(s)===fyOf(today())],all:['All',()=>true]};
 function expView(){
   if(expTab==='mat')return page('Expenses',expTabs()+matList());if(expTab==='trip')return page('Expenses',expTabs()+tripList());
   const costs=expenses.filter(e=>!e.trip&&!e.job);
@@ -310,7 +313,7 @@ async function invite(b){const text='I use Good Day’s Pay to log my hours, sen
   copyInv()}
 const copyInv=()=>navigator.clipboard.writeText(APPURL).then(()=>toast('Link copied'),()=>toast('Couldn’t copy. The link is '+APPURL));
 let ask=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;render()});addEventListener('appinstalled',()=>{ask=null;lsSet('nohome','1');render()});
-const copyBtn=k=>`<button class="${k} wide" data-do="copy">${iOS&&canShare&&standalone()?'Send':'Export'} Excel file</button>`;
+const copyBtn=k=>`<button class="${k} wide" data-do="copy">Export Excel file</button>`;
 // remind once a week, counting from the last copy or the first record
 const copyDue=()=>{const k=lsGet('copy-'+user),t=k?+dObj(k):Math.min(...[...entries,...expenses].map(e=>e.made||Date.now()));return entries.length+expenses.length>0&&Date.now()-t>7*864e5};
 let copyFile=null;
@@ -322,7 +325,7 @@ const profile=()=>page('Profile',`<section class="card"><h2>My details</h2><p>${
   ${pushCard()}
   <section class="card"><h2>Invite a friend</h2><p>They get their own private account. You can’t see each other’s clients, hours or money.</p><button class="pri wide" data-do="invite">Invite a friend</button><button class="sec wide" data-do="copyinv">Copy the link</button></section>
   ${standalone()?'':`<section class="card"><h2>Put it on your home screen</h2>${ask?'<p>It opens like an app, with nothing to download.</p><button class="sec wide" data-do="install">Add to home screen</button>':steps1()}</section>`}
-  ${entries.length+expenses.length?`<section class="card"><h2>Send or keep a copy</h2><p>Send it to your accountant for your quarterly BAS or yearly tax return, or keep it as your own backup. Every client and expense is on one Excel sheet.</p><p class="hint">${lsGet('copy-'+user)?'Last saved on this device: '+dy(lsGet('copy-'+user))+'.':'Not saved on this device yet.'}</p>${copyBtn('pri')}<button class="sec wide" data-do="export">Choose dates or clients</button></section>`:''}
+  ${entries.length+expenses.length?`<section class="card"><h2>Send or keep a copy</h2><p>Send it to your accountant at BAS or tax time, or keep it as your own backup. All your hours, payments and expenses are in one Excel file.</p><p class="hint">${lsGet('copy-'+user)?'Last saved on this device: '+dy(lsGet('copy-'+user))+'.':'Not saved on this device yet.'}</p>${copyBtn('pri')}<button class="sec wide" data-do="export">Choose dates or clients</button></section>`:''}
   <section class="card"><h2>Account</h2><p style="overflow-wrap:anywhere">${esc(mail)}</p><button class="sec wide" data-do="signout">Log out</button></section>`);
 function invList(c){
   const a=invoices.filter(i=>i.client===c.id).sort((a,b)=>b.made-a.made);if(!a.length)return'<div class="empty" style="padding-top:12px"><h2>No invoices yet</h2><p>Choose hours you have logged, or type what you are charging for.</p></div>';
@@ -343,7 +346,7 @@ function clientView(c){
   ${l.rows.length?`<small>${dur(l.m)} worked, ${money(l.e)} charged, ${money(l.p)} received</small>`:''}</section>
   <div class="acts"><button class="pri" data-do="work">Add hours</button><button class="sec" data-do="pay">Payment received</button></div>
   ${tabs?`<div class="tabs" role="tablist" style="grid-template-columns:repeat(3,1fr)">${[['rec','Records'],['quo','Quotes'],['inv','Invoices']].map(([k,n])=>`<button role="tab" aria-selected="${k===(t||'rec')}" data-tab="${k}">${n}</button>`).join('')}</div>`:''}</div></div>
-  <div class="wrap">${t==='quo'?`<button class="sec wide" style="margin-top:16px" data-do="quote">Create quote</button>${(a=>a.length?quoItems(a):noQuo)(quotes.filter(q=>q.client===c.id))}`:t?`<button class="sec wide" style="margin-top:16px" data-do="invoice">Create invoice</button>${invList(c)}`:g.length?g.map(m=>`<p class="mon">${esc(dl(m.k+'-01',{month:'long',year:'numeric'}))}<span>${dur(m.m)}</span></p><ul class="list">${m.r.map(line).join('')}</ul>`).join('')+'<p class="end"><button class="link" data-do="export">Export to Excel</button></p>':'<div class="empty"><h2>No records yet</h2><p>Add the hours you worked, or a payment if they paid in advance.</p></div>'}</div>`}
+  <div class="wrap">${t==='quo'?`<button class="sec wide" style="margin-top:16px" data-do="quote">Create quote</button>${(a=>a.length?quoItems(a):noQuo)(quotes.filter(q=>q.client===c.id))}`:t?`<button class="sec wide" style="margin-top:16px" data-do="invoice">Create invoice</button>${invList(c)}`:g.length?g.map(m=>`<p class="mon">${esc(dl(m.k+'-01',{month:'long',year:'numeric'}))}<span>${dur(m.m)}</span></p><ul class="list">${m.r.map(line).join('')}</ul>`).join('')+'<p class="end"><button class="link" data-do="export">Export Excel file</button></p>':'<div class="empty"><h2>No records yet</h2><p>Add the hours you worked, or a payment if they paid in advance.</p></div>'}</div>`}
 
 /* ---------- forms ---------- */
 const inp=(n,l,v,a='')=>`<label for="f-${n}">${l}<input class="f" id="f-${n}" name="${n}" value="${esc(v)}" ${a}></label>`;
@@ -551,8 +554,8 @@ function open(type,clientId,id,vals,pre){
     ${MAILS.length?`<div id="g-app2">${segs('app',MAILS.map(k=>[k,k]),MAILS.includes(lsGet('mail'))?lsGet('mail'):'Gmail','Open in').replace('class="seg"','class="seg" style="grid-template-columns:repeat(3,1fr)"')}</div>`:''}
     ${canShare&&c.email?`<div class="warn hd" style="align-items:center"><span style="overflow-wrap:anywhere">Send to<br><b>${esc(c.email)}</b></span><button type="button" data-do="copyto">Copy</button></div>`:''}${canShare&&iOS?`<div id="g-copym" class="warn hd" style="align-items:center"><span id="copyT"></span><button type="button" data-do="copymsg">Copy</button></div>`:''}${foot('','Open email')}`;
   }else{
-    h=`<h2 id="dt">Export to Excel</h2><fieldset><legend>Choose what to include</legend>${clients.length>1?'<div class="chips"><button type="button" data-xsel="1">Select all</button><button type="button" data-xsel="">Clear</button></div>':''}<ul class="pick">${[...clients].sort((a,b)=>a.name.localeCompare(b.name)).map(k=>`<li><label class="chk"><input type="checkbox" id="f-w_${esc(k.id)}" name="w_${esc(k.id)}" ${!clientId||k.id===clientId?'checked':''}><span>${esc(k.name)}${k.archived?'<small>Archived</small>':''}</span></label></li>`).join('')}${expenses.some(e=>!e.client)?`<li><label class="chk"><input type="checkbox" id="f-other" name="other" ${clientId?'':'checked'}><span>Expenses without a client<small>Spending, staff hours and trips</small></span></label></li>`:''}</ul></fieldset>
-    <div><div class="two">${inp('from','From (optional)','','type="date"')}${inp('to','To (optional)','','type="date"')}</div><p class="hint">Leave the dates empty for everything. Everything goes on one sheet, ready to filter.</p></div>${foot('','Export')}`;
+    h=`<h2 id="dt">Export Excel file</h2><fieldset><legend>Dates</legend><div class="chips">${RANGES().map(([n,a,b])=>`<button type="button" data-rng="${a}|${b}" aria-pressed="${!a}">${n}</button>`).join('')}</div><p class="hint" style="margin:0 0 10px">FY is the financial year, July to June.</p><div class="two">${inp('from','From','','type="date"')}${inp('to','To','','type="date"')}</div></fieldset><fieldset><legend>Choose what to include</legend>${clients.length>1?'<div class="chips"><button type="button" data-xsel="1">Select all</button><button type="button" data-xsel="">Clear</button></div>':''}<ul class="pick">${[...clients].sort((a,b)=>a.name.localeCompare(b.name)).map(k=>`<li><label class="chk"><input type="checkbox" id="f-w_${esc(k.id)}" name="w_${esc(k.id)}" ${!clientId||k.id===clientId?'checked':''}><span>${esc(k.name)}${k.archived?'<small>Archived</small>':''}</span></label></li>`).join('')}${expenses.some(e=>!e.client)?`<li><label class="chk"><input type="checkbox" id="f-other" name="other" ${clientId?'':'checked'}><span>Expenses without a client<small>Spending, staff hours and trips</small></span></label></li>`:''}</ul></fieldset>
+${foot('','Export Excel file')}`;
   }
   if(h.startsWith('<h2 id="dt">'))h=h.replace('</h2>','</h2><button type="button" class="link" data-do="cancel">Close</button></div>').replace('<h2','<div class="hd"><h2');
   F.innerHTML=h;
@@ -587,6 +590,7 @@ function suggest(e){const[a,b]=lineAt(e),q=e.value.slice(a,b).trim().toLowerCase
     for(const k of src)for(const d of new Set([k.description,...k.description.split('\n')].map(z=>z.trim()))){const l=d.toLowerCase(),at=l.indexOf(q);if(!d||seen.has(l)||at<0||at&&q.length<2)continue;seen.add(l);out.push([at?1:0,d])}}
   form.sug=out.sort((x,y)=>x[0]-y[0]).slice(0,4).map(k=>k[1]);const u=$('sug');u.hidden=!form.sug.length;u.innerHTML=form.sug.map((d,n)=>`<button type="button" data-sug="${n}">${esc(d)}</button>`).join('')}
 function useSug(n){const e=$('f-description'),[a,b]=lineAt(e),d=form.sug[n];e.setRangeText(d,a,b,'end');e.focus();grow(e);form.sug=[];$('sug').hidden=true}
+const rngMarks=()=>{const F=$('form').elements,k=F.from.value+'|'+F.to.value;for(const b of $('form').querySelectorAll('[data-rng]'))b.setAttribute('aria-pressed',b.dataset.rng===k)};
 // a description box grows with its text, up to five lines
 const grow=e=>{e.style.height='auto';e.style.height=Math.min(e.scrollHeight+3,144)+'px'};
 // show only the fields that the current choices need
@@ -598,6 +602,7 @@ function shape(){const t=form?.type,v=t&&values();if(t)stars(t,v);const sh=(i,on
   if(t==='exp'){sh('g-newcat',v.category==='+new');sh('g-who',v.cl!=='no');sh('g-charge',v.bill);const a=cents(v.amount),b=$('taxNow');if(b){b.hidden=!a||!!v.tax;b.textContent=a?'Includes GST of '+money(Math.round(a/11)):''}}
   if(t==='trip'){const od=v.dist==='odo';sh('g-odo1',od);sh('g-odo2',od);sh('g-km',!od);sh('g-who',v.cl!=='no');sh('g-charge',v.bill)}
   if(t==='client')sh('g-ct',v.travel);
+  if(t==='export')rngMarks();
   if(t==='matedit')sh('g-unit2',v.unit==='+other');
   if(t==='invoice')sh('g-sum',v.layout==='one');
   if(t==='biz'){const g=v.reg==='yes'?v.gmode:'';$('g-inv').style.display=v.invoices?'grid':'none';sh('g-gmode',v.reg==='yes');sh('g-tt',v.reg!=='yes');sh('g-ty',v.reg==='yes');sh('g-apply',g!==(biz?.gst||'')&&moves().some(e=>e.kind!=='pay'&&!invOf(e.id)?.sentDate))}}
@@ -798,9 +803,9 @@ async function exportX(v){
   const b=$('save');b.disabled=true;b.textContent='Preparing…';
   try{const buf=await build(v);if(!buf)return fail('No records in that range.');
     const n=v.who.length===1&&!v.other?clients.find(c=>c.id===v.who[0]).name.replace(/[^\p{L}\p{N} _-]/gu,'').trim()+' ':'';
-    await saveFile({filename:`Good Days Pay ${n}${today()}.xlsx`,data:buf});close();toast('Excel file ready');
+    await saveFile({filename:`Good Days Pay ${n}${v.from&&v.to?v.from+' to '+v.to:today()}.xlsx`,data:buf});close();toast('Excel file ready');
   }catch(e){fail('Couldn’t export. Check your connection and try again.')}
-  finally{b.disabled=false;b.textContent='Export'}}
+  finally{b.disabled=false;b.textContent='Export Excel file'}}
 
 /* ---------- invoice PDF ---------- */
 const toOf=c=>({name:c.name,address:c.address||c.billTo||'',email:c.email||'',phone:c.phone||'',abn:c.abn||''});
@@ -927,6 +932,7 @@ document.addEventListener('click',e=>{
   if(d.rmprice){rmPrice(b,d.rmprice);return}
   if(d.per){expPer=d.per;render();$('view').querySelector(`[data-per=${expPer}]`)?.focus({preventScroll:true});return}
   if(d.inv){const i=docOf(d.inv);if(i){const nw=news().filter(k=>k.i.id===i.id)[0];if(nw&&news().every(k=>k.i.id===i.id)){markSeen();render()}open(i.quote?'quo':'inv',i.client,i.id);loadPdf().catch(()=>{});pdfFonts().catch(()=>{})}return}
+  if('rng'in d){const[a,z]=d.rng.split('|'),F=$('form').elements;F.from.value=a;F.to.value=z;rngMarks();return}
   if('sug'in d){useSug(+d.sug);return}
   if('xsel'in d){for(const k of $('form').querySelectorAll('.pick input'))k.checked=!!d.xsel;return}
   if('sel'in d){for(const k of document.querySelectorAll('[data-m]'))k.checked=d.sel!=='none'&&k.dataset.m.startsWith(d.sel);reSum();sum();return}
