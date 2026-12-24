@@ -310,7 +310,7 @@ async function invite(b){const text='I use Good Day’s Pay to log my hours, sen
   copyInv()}
 const copyInv=()=>navigator.clipboard.writeText(APPURL).then(()=>toast('Link copied'),()=>toast('Couldn’t copy. The link is '+APPURL));
 let ask=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;render()});addEventListener('appinstalled',()=>{ask=null;lsSet('nohome','1');render()});
-const copyBtn=k=>`<button class="${k} wide" data-do="copy">Export Excel file</button>`;
+const copyBtn=k=>`<button class="${k} wide" data-do="copy">${iOS&&canShare&&standalone()?'Send':'Export'} Excel file</button>`;
 // remind once a week, counting from the last copy or the first record
 const copyDue=()=>{const k=lsGet('copy-'+user),t=k?+dObj(k):Math.min(...[...entries,...expenses].map(e=>e.made||Date.now()));return entries.length+expenses.length>0&&Date.now()-t>7*864e5};
 let copyFile=null;
@@ -322,7 +322,7 @@ const profile=()=>page('Profile',`<section class="card"><h2>My details</h2><p>${
   ${pushCard()}
   <section class="card"><h2>Invite a friend</h2><p>They get their own private account. You can’t see each other’s clients, hours or money.</p><button class="pri wide" data-do="invite">Invite a friend</button><button class="sec wide" data-do="copyinv">Copy the link</button></section>
   ${standalone()?'':`<section class="card"><h2>Put it on your home screen</h2>${ask?'<p>It opens like an app, with nothing to download.</p><button class="sec wide" data-do="install">Add to home screen</button>':steps1()}</section>`}
-  ${entries.length+expenses.length?`<section class="card"><h2>Keep a copy</h2><p>${lsGet('copy-'+user)?'Last copy on this device: '+dy(lsGet('copy-'+user))+'.':'No copy saved on this device yet.'} Every client and expense is on one Excel sheet.</p>${copyBtn('pri')}<button class="sec wide" data-do="export">Choose clients or dates</button></section>`:''}
+  ${entries.length+expenses.length?`<section class="card"><h2>Send to your accountant</h2><p>Send this Excel file for your quarterly BAS or yearly tax return. Every client and expense is on one sheet, and it is your backup too.</p><p class="hint">${lsGet('copy-'+user)?'Last saved on this device: '+dy(lsGet('copy-'+user))+'.':'Not saved on this device yet.'}</p>${copyBtn('pri')}<button class="sec wide" data-do="export">Choose dates or clients</button></section>`:''}
   <section class="card"><h2>Account</h2><p style="overflow-wrap:anywhere">${esc(mail)}</p><button class="sec wide" data-do="signout">Log out</button></section>`);
 function invList(c){
   const a=invoices.filter(i=>i.client===c.id).sort((a,b)=>b.made-a.made);if(!a.length)return'<div class="empty" style="padding-top:12px"><h2>No invoices yet</h2><p>Choose hours you have logged, or type what you are charging for.</p></div>';
