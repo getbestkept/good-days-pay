@@ -551,10 +551,10 @@ const pickedDates=()=>moves().filter(e=>picked().includes(e.id)).map(e=>e.date);
 /* What this form last put on the clipboard. A button says Copied only while that is still exactly what it would copy. */
 const copyTo=t=>{const f=form;return navigator.clipboard.writeText(t).then(()=>{f.copied=t;if(form===f)copyMarks()},()=>fail('Couldn’t copy. Press and hold the text instead.'))};
 function copyMarks(){const m=clients.find(k=>k.id===form.clientId)?.email,t=$('form').elements.body?.value,set=(d,on)=>{const e=$('form').querySelector(`[data-do=${d}]`);if(e)e.textContent=on?'Copied':'Copy'};set('copyto',!!m&&form.copied===m);set('copymsg',form.copied===t);
-  if($('copyT'))$('copyT').textContent=values().how==='link'?'Your message is filled in for you in Gmail. If the lines run together there, delete it and paste this copy.':form.copied&&form.copied===m?'You copied the address, so your message is filled in for you. Gmail may join its lines.':'Gmail opens empty. Your message is copied when you tap Continue, so just paste it there.'}
+  if($('copyT'))$('copyT').textContent=form.copied&&form.copied===m?'You copied the address, so your message is filled in for you. Gmail may join its lines.':'Gmail opens empty. Your message is copied when you tap Continue, so just paste it there.'}
 // show only the fields that the current choices need
 function shape(){const t=form?.type,v=t&&values(),sh=(i,on)=>{const e=$(i);if(e)e.hidden=!on};
-  if(t==='mail'){const nx=iOS&&v.app&&v.app!=='Other'?v.app:'your email app',L=v.how!=='file',share=v.how!=='link'&&canShare;sh('g-app2',iOS||!share);sh('g-copym',v.app==='Gmail');$('save').textContent=canShare?'Continue':'Open email';
+  if(t==='mail'){const nx=iOS&&v.app&&v.app!=='Other'?v.app:'your email app',L=v.how!=='file',share=v.how!=='link'&&canShare;sh('g-app2',iOS||!share);sh('g-copym',v.app==='Gmail'&&share);$('save').textContent=canShare?'Continue':'Open email';
     $('howHint').textContent=v.how==='both'?`Next, tap ${nx}. The PDF is attached, and the link tells you when they open it. If they open only the PDF, you won’t see it.`:L?'You can see when they open it. Anyone who has the link can open it, until you delete it here.':canShare?`Next, tap ${nx}. You won’t see when they open it: only a link can tell you that.`:'The PDF is saved to your downloads. Attach it in the email window before you send. You won’t see when they open it.';
     const b=$('f-body'),x=docOf(form.id),m=form.remind,T=[mailText(x,'',false,m),mailText(x,form.url,false,m),mailText(x,form.url,true,m)];if(T.includes(b.value))b.value=T[!L?0:v.how==='both'?2:1];copyMarks()}
   if(t==='shift'){sh('g-who',v.cl!=='no');sh('g-charge',v.bill);const F=$('form').elements;if(F.chargeRate&&v.client!==form.crFor&&(!F.chargeRate.value||form.crFor!==undefined&&form.autoCr)){F.chargeRate.value=plain(clients.find(k=>k.id===v.client)?.rate);form.autoCr=true}form.crFor=v.client}
@@ -851,7 +851,7 @@ async function sendMail(v,id,c){
   const tabW=!canShare&&v.app!=='Other'?window.open('','_blank'):null;if(tabW)tabW.opener=null;
   const label=b.textContent;b.disabled=true;b.textContent='Preparing…';
   // Gmail on iPhone opens empty, ready for pasting. If the message can't be copied, or the address was copied last, the message is passed on instead.
-  let text=v.body;if(iOS&&canShare&&v.app==='Gmail'){const raw=$('f-body').value;if(!f.copied||f.copied!==c.email)await navigator.clipboard.writeText(raw).then(()=>{f.copied=raw},()=>{f.copied=''});if(share&&f.copied===raw)text=''}
+  let text=v.body;if(iOS&&share&&v.app==='Gmail'){const raw=$('f-body').value;if(!f.copied||f.copied!==c.email)await navigator.clipboard.writeText(raw).then(()=>{f.copied=raw},()=>{f.copied=''});if(f.copied===raw)text=''}
   const back=()=>{b.disabled=false;b.textContent=label};
   try{f.file??=new File([await makePdf(i,c)],fileOf(i,c),{type:TYPE.pdf})}catch(e){tabW?.close();back();return fail('Couldn’t make the PDF. Check your connection and try again.')}
   if(L&&!f.up){let bad=null;try{await publish(i,c,f.file,f.token)}catch(e){bad=e}if(bad){tabW?.close();back();if(form===f)fail('Couldn’t create the link, so nothing was opened. Check your connection and try again.');return}f.up=true}
