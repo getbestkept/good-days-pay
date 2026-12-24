@@ -68,7 +68,7 @@ nav [aria-current=page]{color:var(--link);font-weight:700}nav [aria-current=page
 dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(520px,100%);max-width:100%;max-height:94dvh;margin:auto auto 0;border-radius:26px 26px 0 0;overflow-y:auto}
 @media(min-width:600px){dialog{margin:auto;border-radius:26px}}
 dialog::backdrop{background:#0a1428a6}
-form{padding:20px 16px 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}form h2{font-size:24px}.lb{font-weight:400;font-size:14px;color:var(--soft);margin-left:4px}.rq{color:light-dark(#b3261e,#ffb4ab);font-weight:700}#dt:focus{outline:0}#form>.hd:first-child{position:sticky;top:0;z-index:3;background:var(--card);margin:-20px -16px -6px;padding:20px 16px 6px}#form>.hd:first-child .link{flex:none;padding-inline:0}#dt{min-width:0;overflow-wrap:anywhere}
+form{padding:20px 16px 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}form h2{font-size:24px}#pv{overflow-x:auto;display:grid;gap:12px;justify-items:start}#pv canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:zoom-in}#pv.big2 canvas{width:230%;cursor:zoom-out}.lb{font-weight:400;font-size:14px;color:var(--soft);margin-left:4px}.rq{color:light-dark(#b3261e,#ffb4ab);font-weight:700}#dt:focus{outline:0}#form>.hd:first-child{position:sticky;top:0;z-index:3;background:var(--card);margin:-20px -16px -6px;padding:20px 16px 6px}#form>.hd:first-child .link{flex:none;padding-inline:0}#dt{min-width:0;overflow-wrap:anywhere}
 label,.fl{display:block;font-weight:500;font-size:16px}
 .f{display:block;width:100%;height:48px;margin-top:5px;padding:0 12px;font-size:16px;font-weight:400;border:1.5px solid var(--line);border-radius:14px;background:var(--field);-webkit-appearance:none;appearance:none;text-align:left}
 .f::-webkit-date-and-time-value{text-align:left;margin:0;min-height:0;line-height:45px}input.f{line-height:normal}
@@ -385,7 +385,7 @@ const needBiz=q=>{const m=missing().filter(k=>!q||k!=='how to pay you');return m
 const blocked=i=>!invLines(i).length?'Everything on this invoice was deleted. Choose the lines again.':i.sentDate?'':!biz?.name?'Fill in My details first, so it shows who it is from.':!i.quote&&invLines(i).some(taxed)&&!biz.abn?'A tax invoice must show your ABN. Add it in My details.':'';
 const area=(n,l,v,ph,hint)=>`<label for="f-${n}">${l}<textarea class="f" id="f-${n}" name="${n}" maxlength="600" placeholder="${ph}">${esc(v)}</textarea></label>${hint?`<p class="hint" style="margin-top:-10px">${hint}</p>`:''}`;
 function open(type,clientId,id,vals,pre){
-  const c=clients.find(x=>x.id===clientId),x=(type==='mail'?[...invoices,...quotes]:['invoice','inv'].includes(type)?invoices:['quote','quo'].includes(type)?quotes:['exp','shift','trip','job'].includes(type)?expenses:['mat','matedit','price'].includes(type)?mats:entries).find(e=>e.id===id);
+  const c=clients.find(x=>x.id===clientId),x=(['mail','view'].includes(type)?[...invoices,...quotes]:['invoice','inv'].includes(type)?invoices:['quote','quo'].includes(type)?quotes:['exp','shift','trip','job'].includes(type)?expenses:['mat','matedit','price'].includes(type)?mats:entries).find(e=>e.id===id);
   if((!['client','export','biz','exp','shift','staff','pickc','mat','matedit','price','trip','quote','job'].includes(type)&&!c)||(id&&!x))return;
   form={type,clientId,id,newId:uid(),touched:!!id,back:pre?.back||vals?.back};
   const F=$('form');let h='';
@@ -475,7 +475,7 @@ function open(type,clientId,id,vals,pre){
     ${paper(x,x.sentDate?x.to:c)}<p class="err" id="err" role="alert" hidden></p>
     <button type="button" class="${x.sentDate||pre?.asked?'sec':'pri'} wide" data-do="mail">${x.sentDate?'Email again':'Email to client'}</button>
     ${k||x.sentDate?'':'<div><button type="button" class="sec wide" data-do="convert">Make it an invoice</button><p class="hint">Use this if they already said yes.</p></div>'}
-    <button type="button" class="sec wide" id="pdf" data-do="pdf">Save PDF</button>
+    <div class="btns"><button type="button" class="sec" data-do="view">View PDF</button><button type="button" class="sec" id="pdf" data-do="pdf">Save PDF</button></div>
     ${x.sentDate||pre?.asked?'':'<button class="sec wide" id="save">Mark as sent now</button>'}
     ${fold('',(k?'':'<button type="button" class="sec" data-do="editquo">Edit quote</button>')+'<button type="button" class="del" data-do="delete">Delete quote</button>',false)}`;
   }else if(type==='staff'){
@@ -523,10 +523,12 @@ function open(type,clientId,id,vals,pre){
     ${x.sentDate&&due>0?`<div><div class="btns"><button type="button" class="pri" data-do="paid">Mark as paid</button><button type="button" class="sec" data-do="payinv">Part payment</button></div><p class="hint">Mark as paid once you have the ${money(due)}.</p></div><button type="button" class="sec wide" data-do="nudge">Send a reminder</button>`:''}
     ${paper(x,x.sentDate?x.to:c)}<p class="err" id="err" role="alert" hidden></p>
     ${`<button type="button" class="${x.sentDate||pre?.asked?'sec':'pri'} wide" data-do="mail">${x.sentDate?'Email again':'Email to client'}</button>`}
-    <div class="btns"><button type="button" class="sec" id="pdf" data-do="pdf">Save PDF</button>${due>0&&!x.sentDate?'<button type="button" class="sec" data-do="payinv">Payment received</button>':''}</div>
+    <div class="btns"><button type="button" class="sec" data-do="view">View PDF</button><button type="button" class="sec" id="pdf" data-do="pdf">Save PDF</button></div>${due>0&&!x.sentDate?'<button type="button" class="sec wide" data-do="payinv">Payment received</button>':''}
     ${x.sentDate||pre?.asked?'':'<div><button class="sec wide" id="save">Mark as sent now</button><p class="hint">Tap this once the email has gone. It records the date and time.</p></div>'}
     ${fold('',(x.sentDate?`<div class="two">${inp('sentDate','Date sent',x.sentDate,'type="date"')}${inp('sentTime','Time sent',x.sentTime,'type="time"')}</div><button class="sec" id="save">Save sent time</button><button type="button" class="sec" data-do="unsend">Undo sent, so it can be edited</button>`
       :'<button type="button" class="sec" data-do="editinv">Edit invoice</button>')+'<button type="button" class="del" data-do="delete">Delete invoice</button>',false)}`;
+  }else if(type==='view'){
+    h=`<div class="hd"><h2 id="dt">${esc(x.number)}</h2><button type="button" class="link" data-do="unview">Back</button></div><p class="hint" id="pvH" style="margin:0">Making the PDF…</p><div id="pv"></div><p class="err" id="err" role="alert" hidden></p><button type="button" class="pri wide" id="pdf" data-do="pdf">Save PDF</button>`;
   }else if(type==='mail'){
     form.remind=!!pre?.remind;form.token=crypto.randomUUID();form.url=APPURL+'i/?i='+form.token;
     h=`<h2 id="dt">${form.remind?'Send a reminder':x.quote?'Email quote':'Email invoice'}</h2>${canShare?'':inp('to','To',c.email||'','type="email" maxlength="120"')}${inp('subject','Subject',`${form.remind?'Reminder: ':''}${titleOf(invLines(x),x)} ${x.number}${(x.sentDate?x.from:biz)?.name?' from '+(x.sentDate?x.from:biz).name:''}`,'maxlength="150"')}
@@ -834,10 +836,18 @@ async function makePdf(i,c){
   if(i.note)para(i.note,L,480,11.5,{b:1});
   const n=P.getNumberOfPages();if(n>1)for(let k=1;k<=n;k++){P.setPage(k);T(`${i.number}, page ${k} of ${n}`,R,820,9,{right:1,color:SOFT})}
   P.setProperties({title:(i.quote?'Quote':'Invoice')+(latin(tidy(i.number))?' '+tidy(i.number):'')});return P.output('arraybuffer')}
+/* The pages are drawn here, because an iPhone home-screen app can't open a PDF in a new tab. The file on show is the one that Save PDF saves. */
+async function showPdf(){const f=form,i=docOf(f.id),c=clients.find(k=>k.id===i.client);let doc;
+  try{const[lib,buf]=await Promise.all([import(APPURL+'lib/pdf.min.mjs'),makePdf(i,c).then(z=>f.buf=z)]);if(form!==f)return;lib.GlobalWorkerOptions.workerSrc=APPURL+'lib/pdf.worker.min.mjs';
+    doc=await lib.getDocument({data:buf.slice(0),isEvalSupported:false}).promise;
+    for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),v=pg.getViewport({scale:2.5}),k=document.createElement('canvas');k.width=v.width;k.height=v.height;k.setAttribute('role','img');k.setAttribute('aria-label',`Page ${n} of ${doc.numPages}`);await pg.render({canvasContext:k.getContext('2d'),viewport:v}).promise;if(form!==f)return;$('pv').append(k)}
+    $('pvH').textContent='Tap the page to make it bigger.'
+  }catch(e){if(form===f){$('pvH').textContent='';fail(f.buf?'The PDF can’t be shown here, but you can still save it.':'Couldn’t make the PDF. Check your connection and try again.')}}
+  finally{doc?.destroy()}}
 async function savePdf(b){
   const i=docOf(form.id),c=clients.find(k=>k.id===i.client),f=form;b.disabled=true;b.textContent='Preparing…';$('err').hidden=true;
   try{const m=blocked(i);if(m)return fail(m);
-    const buf=await makePdf(i,c);
+    const buf=f.buf||await makePdf(i,c);
     await saveFile({filename:fileOf(i,c),data:buf});
   }catch(e){if(form===f)fail('Couldn’t make the PDF. Check your connection and try again.')}
   finally{b.disabled=false;b.textContent='Save PDF'}}
@@ -903,10 +913,11 @@ document.addEventListener('click',e=>{
    case'biz':open('biz');break;case'exp':open('exp');break;case'trip':open('trip');break;case'matnew':open('matedit');break;case'matedit':open('matedit',undefined,form.id);break;case'newprice':open('price',undefined,form.id);break;case'additem':$('mis').insertAdjacentHTML('beforeend',matRow());sumItems();$('mis').lastElementChild.querySelector('select').focus();break;case'rmitem':b.closest('.mi').remove();sumItems();break;case'shift':open('shift');break;case'staff':open('staff');break;case'staffback':open('staff',undefined,undefined,undefined,{back:{type:'shift',vals:{v:values(),newId:form.newId,touched:form.touched}}});break;case'addstaff':$('srs').insertAdjacentHTML('beforeend',staffRow({id:uid(),name:'',rate:null}));$('srs').lastElementChild.querySelector('input').focus();break;case'taxnow':{const a=cents($('form').elements.amount.value);if(a)$('form').elements.tax.value=plain(Math.round(a/11));shape();break}case'invoice':c||clients.length===1?open('invoice',(c||clients[0]).id):open('pickc');break;
    case'bizback':open('biz',undefined,undefined,undefined,{back:{type:form.type,clientId:form.clientId,id:form.id,vals:form.type==='invoice'?{v:values(),newId:form.newId,lines:readQuo().map(({name,qty,price,free})=>({name,qty,price,free}))}:undefined}});break;
    case'mail':{const m=blocked(docOf(form.id));if(m)fail(m);else open('mail',form.clientId,form.id);break}case'nudge':open('mail',form.clientId,form.id,undefined,{remind:1});break;case'seen':markSeen();render();break;case'pushon':pushOn(b);break;case'pushoff':pushOff(b);break;
-   case'pdf':savePdf(b);break;case'unsend':unsend(b);break;case'quote':open('quote',c?.id);break;case'editquo':open('quote',form.clientId,form.id);break;case'convert':convert(b);break;case'addquo':$('qis').insertAdjacentHTML('beforeend',quoRow());$('qis').lastElementChild.querySelector('input').focus();sum();break;case'rmquo':b.closest('[data-qi]').remove();sum();break;case'editinv':open('invoice',form.clientId,form.id);break;
+   case'pdf':savePdf(b);break;case'view':open('view',form.clientId,form.id);showPdf();break;case'unview':open(docOf(form.id).quote?'quo':'inv',form.clientId,form.id);break;case'unsend':unsend(b);break;case'quote':open('quote',c?.id);break;case'editquo':open('quote',form.clientId,form.id);break;case'convert':convert(b);break;case'addquo':$('qis').insertAdjacentHTML('beforeend',quoRow());$('qis').lastElementChild.querySelector('input').focus();sum();break;case'rmquo':b.closest('[data-qi]').remove();sum();break;case'editinv':open('invoice',form.clientId,form.id);break;
    case'paid':markPaid(b);break;case'payinv':{const i=invoices.find(k=>k.id===form.id);open('pay',i.client,undefined,undefined,{invoice:i.id,amount:i.sentDate?null:dueLeft(i)});break}
    case'export':loadLib().catch(()=>{});open('export',c?.id);break;case'cancel':close();break;case'delete':remove(b);break;case'rmcf':b.parentNode.remove();break;case'rmstaff':b.closest('[data-sr]').remove();break;
    case'addcf':$('cfs').insertAdjacentHTML('beforeend',cfRow({id:uid(),label:''}));$('cfs').lastElementChild.firstElementChild.focus()}});
+$('form').addEventListener('click',e=>{if(e.target.matches('#pv canvas')){const p=$('pv'),q=e.target.getBoundingClientRect(),x=(e.clientX-q.left)/q.width,on=p.classList.toggle('big2');if(on)p.scrollLeft=x*p.scrollWidth-p.clientWidth/2}});
 // the suggested description follows the chosen days until it is edited
 const reSum=()=>{const s=$('form').elements.summary;if(s&&s.value===form.autoSum)s.value=form.autoSum=defSum(pickedDates())};
 $('form').addEventListener('submit',e=>{e.preventDefault();if(!$('save').disabled)submit()});
