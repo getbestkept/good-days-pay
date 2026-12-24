@@ -187,7 +187,8 @@ const invState=i=>{const t=invTotal(i),p=invPaid(i);return p&&p>=t?'Paid':p?mone
 const initials=c=>{if(c.prefix)return c.prefix;const w=c.name.replace(/\b(ltd|limited)\b\.?/gi,'').match(/[\p{L}\p{N}]+/gu)||['INV'];return(w.length>1?w.slice(0,3).map(k=>k[0]).join(''):w[0].slice(0,2)).toUpperCase()};
 const numFor=(c,date,id)=>{const b=initials(c)+date.slice(2).replace(/-/g,'');let n=b,k=1;while(invoices.some(i=>i.id!==id&&i.number.toLowerCase()===n.toLowerCase()))n=b+'-'+(++k);return n};
 const owing=i=>invoices.filter(k=>k.client===i.client&&(k.id===i.id||k.sentDate)).reduce((t,k)=>t+Math.max(0,invTotal(k)-invPaid(k)),0);
-const invBal=i=>i.sentDate?i.balance:owing(i);
+// a sent invoice keeps its balance, less what has been paid on it since
+const invBal=i=>i.sentDate?Math.max(0,i.balance-entries.reduce((t,e)=>t+(e.kind==='pay'&&e.invoice===i.id&&e.date+e.time>i.sentDate+i.sentTime?e.amount:0),0)):owing(i);
 const defSum=d=>{const m=[...new Set(d.map(x=>x.slice(0,7)))].sort(),f=k=>dl(k+'-01',{month:'long',year:'numeric'});return'Services'+(m.length?' - '+f(m[0])+(m.length>1?' to '+f(m.at(-1)):''):'')};
 const abnFmt=a=>{const d=String(a||'').replace(/\D/g,'');return d.length===11?d.replace(/(\d\d)(\d{3})(\d{3})(\d{3})/,'$1 $2 $3 $4'):a||''};
 const abnOk=a=>{const d=a.replace(/\s/g,'');return/^\d{11}$/.test(d)&&[10,1,3,5,7,9,11,13,15,17,19].reduce((t,w,i)=>t+w*(d[i]-(i?0:1)),0)%89===0};
@@ -350,10 +351,10 @@ const titleOf=(ls,i)=>i.quote?'Quote':ls.some(taxed)?'Tax Invoice':'Invoice';
 const expRow=l=>({head:l.name,sub:l.job?[]:[(l.km?'':'Expense, ')+longD(l.date)],qty:l.km?kmT(l.km):l.job?String(l.qty):'1',rate:money(l.km||l.job?l.rate:l.base),travel:0,gst:l.gst,free:!taxed(l),amount:l.base});
 const rowsOf=(i,ls)=>i.layout!=='one'?ls.map(l=>l.exp?expRow(l):({head:longD(l.date),sub:[...(l.place?['['+l.place+' support]']:[]),...(l.staff?['Labour, '+l.staff]:[]),tm(l.start)+' - '+tm(l.end),...(i.detail&&l.text?[l.text]:[])],qty:qty(l.min),rate:money(l.rate),travel:l.travel,gst:l.gst,free:!taxed(l),amount:l.base??l.amount})):
   [...[true,false].map(k=>ls.filter(l=>!l.exp&&taxed(l)===k)).filter(g=>g.length).map((g,_,a)=>{const b=g.reduce((t,l)=>t+(l.base??l.amount),0);return{head:i.summary+(a.length>1?taxed(g[0])?' (taxable)':' (GST-free)':''),sub:[],qty:'1',rate:money(b),travel:0,gst:g.reduce((t,l)=>t+l.gst,0),free:!taxed(g[0]),amount:b}}),...ls.filter(l=>l.exp).map(expRow)];
-const paper=(i,c)=>{const ls=invLines(i),S=sums(ls),reg=(i.sentDate?i.from:biz)?.gst,any=ls.some(taxed),note=gstNote(ls,reg);
-  return`<div class="paper"><div class="ph"><span><b>${titleOf(ls,i)}</b>${esc(i.number)}</span><span><b>${money(S.total)}</b>${i.due?(i.quote?'Valid until ':'Due ')+dy(i.due):dy(i.date)}</span></div><div class="pb"><p>${i.quote?'Quote for':'Bill to'}<b>${esc(c.name)}</b></p>
+const paper=(i,c)=>{const ls=invLines(i),S=sums(ls),reg=(i.sentDate?i.from:biz)?.gst,any=ls.some(taxed),note=gstNote(ls,reg),paid=Math.min(S.total,invPaid(i));
+  return`<div class="paper"><div class="ph"><span><b>${titleOf(ls,i)}</b>${esc(i.number)}</span><span><b>${money(S.total-paid)}</b>${i.due?(i.quote?'Valid until ':'Due ')+dy(i.due):dy(i.date)}</span></div><div class="pb"><p>${i.quote?'Quote for':'Bill to'}<b>${esc(c.name)}</b></p>
   <ul class="lines">${rowsOf(i,ls).map(l=>`<li><span>${esc(l.head)}${l.sub.map(t=>`<small>${esc(t)}</small>`).join('')}<small>${esc(l.qty)} × ${l.rate}${l.travel?' + travel '+money(l.travel):''}${any?l.free?', GST-free':', GST '+money(l.gst):''}</small></span><span>${money(l.amount)}</span></li>`).join('')}</ul>
-  ${S.add?`<p class="pr"><span>Subtotal</span><span>${money(S.sub)}</span></p>`:''}${any?`<p class="pr"><span>GST${S.add?'':' included'}</span><span>${money(S.add+S.inc)}</span></p>`:''}<p class="pr pt"><span>${i.quote?'Total':'Total amount due'}</span><span>${money(S.total)}</span></p>${note?`<small>${note}</small>`:''}${i.showBal?`<p class="pr"><span>Total balance to pay up to date</span><span>${money(invBal(i))}</span></p>`:''}</div></div>`};
+  ${S.add?`<p class="pr"><span>Subtotal</span><span>${money(S.sub)}</span></p>`:''}${any?`<p class="pr"><span>GST${S.add?'':' included'}</span><span>${money(S.add+S.inc)}</span></p>`:''}${paid?`<p class="pr"><span>Total</span><span>${money(S.total)}</span></p><p class="pr"><span>Paid, thank you</span><span>−${money(paid)}</span></p>`:''}<p class="pr pt"><span>${i.quote?'Total':paid?'Amount due':'Total amount due'}</span><span>${money(S.total-paid)}</span></p>${note?`<small>${note}</small>`:''}${i.showBal?`<p class="pr"><span>Total balance to pay up to date</span><span>${money(invBal(i))}</span></p>`:''}</div></div>`};
 function steps(i,c){const o=openedAt(i.id),ls=linksOf(i.id),n=ls.reduce((t,l)=>t+l.opens,0),left=dueLeft(i),late=lateBy(i),li=(k,t,s)=>`<li class="${k}"><b>${t}</b>${s?`<small>${s}</small>`:''}</li>`,a=[];
   a.push(i.sentDate?li('on','Sent',esc(dy(i.sentDate)+', '+tm(i.sentTime))):li('','Not marked as sent','They have opened it, so tap Mark as sent now.'));
   a.push(o?li('on','Opened',esc(when(o))+(n>1?`. Opened ${n} times, last ${esc(when(ls.map(l=>l.last_opened).filter(Boolean).sort().at(-1)))}`:'')):left||ls.length?li('',ls.length?'Not opened yet':'Can’t tell if it was opened',ls.length?'':'It was sent only as a PDF. Send a link to see this.'):'');
@@ -526,10 +527,11 @@ function open(type,clientId,id,vals,pre){
       :'<button type="button" class="sec" data-do="editinv">Edit invoice</button>')+'<button type="button" class="del" data-do="delete">Delete invoice</button>',false)}`;
   }else if(type==='mail'){
     form.remind=!!pre?.remind;form.token=crypto.randomUUID();form.url=APPURL+'i/?i='+form.token;
-    h=`<h2 id="dt">${form.remind?'Send a reminder':x.quote?'Email quote':'Email invoice'}</h2>${canShare?segs('how',[['file','PDF'],['link','Link'],['both','Both']],lsGet('how2')||(iOS?'link':'both'),'Send as').replace('class="seg"','class="seg" style="grid-template-columns:repeat(3,1fr)"'):segs('how',[['link','Link to the PDF'],['file','Attach it myself']],'link','Send as')}${canShare?'':inp('to','To',c.email||'','type="email" maxlength="120"')}${inp('subject','Subject',`${form.remind?'Reminder: ':''}${titleOf(invLines(x),x)} ${x.number}${(x.sentDate?x.from:biz)?.name?' from '+(x.sentDate?x.from:biz).name:''}`,'maxlength="150"')}
+    h=`<h2 id="dt">${form.remind?'Send a reminder':x.quote?'Email quote':'Email invoice'}</h2>${canShare?'':inp('to','To',c.email||'','type="email" maxlength="120"')}${inp('subject','Subject',`${form.remind?'Reminder: ':''}${titleOf(invLines(x),x)} ${x.number}${(x.sentDate?x.from:biz)?.name?' from '+(x.sentDate?x.from:biz).name:''}`,'maxlength="150"')}
     <label for="f-body">Message<textarea class="f" id="f-body" name="body" maxlength="4000" style="min-height:190px">${esc(mailText(x,form.url,false,form.remind))}</textarea></label>
+    <div>${segs('how',[['link','No'],['both','Yes']],'link','Also attach the PDF?')}<p class="hint" id="howHint"></p></div>
     ${MAILS.length?`<div id="g-app2">${segs('app',MAILS.map(k=>[k,k]),MAILS.includes(lsGet('mail'))?lsGet('mail'):'Gmail','Open in').replace('class="seg"','class="seg" style="grid-template-columns:repeat(3,1fr)"')}</div>`:''}
-    ${canShare&&c.email?`<div class="warn hd" style="align-items:center"><span style="overflow-wrap:anywhere">Send to<br><b>${esc(c.email)}</b></span><button type="button" data-do="copyto">Copy</button></div>`:''}${canShare&&iOS?`<div id="g-copym" class="warn hd" style="align-items:center"><span id="copyT"></span><button type="button" data-do="copymsg">Copy</button></div>`:''}<p class="hint" id="howHint" style="margin:-4px 0"></p>${foot('','Open email')}`;
+    ${canShare&&c.email?`<div class="warn hd" style="align-items:center"><span style="overflow-wrap:anywhere">Send to<br><b>${esc(c.email)}</b></span><button type="button" data-do="copyto">Copy</button></div>`:''}${canShare&&iOS?`<div id="g-copym" class="warn hd" style="align-items:center"><span id="copyT"></span><button type="button" data-do="copymsg">Copy</button></div>`:''}${foot('','Open email')}`;
   }else{
     h=`<h2 id="dt">Export to Excel</h2><fieldset><legend>Choose what to include</legend>${clients.length>1?'<div class="chips"><button type="button" data-xsel="1">Select all</button><button type="button" data-xsel="">Clear</button></div>':''}<ul class="pick">${[...clients].sort((a,b)=>a.name.localeCompare(b.name)).map(k=>`<li><label class="chk"><input type="checkbox" id="f-w_${esc(k.id)}" name="w_${esc(k.id)}" ${!clientId||k.id===clientId?'checked':''}><span>${esc(k.name)}${k.archived?'<small>Archived</small>':''}</span></label></li>`).join('')}${expenses.some(e=>!e.client)?`<li><label class="chk"><input type="checkbox" id="f-other" name="other" ${clientId?'':'checked'}><span>Expenses without a client<small>Spending, staff hours and trips</small></span></label></li>`:''}</ul></fieldset>
     <div><div class="two">${inp('from','From (optional)','','type="date"')}${inp('to','To (optional)','','type="date"')}</div><p class="hint">Leave the dates empty for everything. Everything goes on one sheet, ready to filter.</p></div>${foot('','Export')}`;
@@ -552,12 +554,12 @@ const pickedDates=()=>moves().filter(e=>picked().includes(e.id)).map(e=>e.date);
 /* What this form last put on the clipboard. A button says Copied only while that is still exactly what it would copy. */
 const copyTo=t=>{const f=form;return navigator.clipboard.writeText(t).then(()=>{f.copied=t;if(form===f)copyMarks()},()=>fail('Couldn’t copy. Press and hold the text instead.'))};
 function copyMarks(){const m=clients.find(k=>k.id===form.clientId)?.email,t=$('form').elements.body?.value,set=(d,on)=>{const e=$('form').querySelector(`[data-do=${d}]`);if(e)e.textContent=on?'Copied':'Copy'};set('copyto',!!m&&form.copied===m);set('copymsg',form.copied===t);
-  if($('copyT'))$('copyT').textContent=form.copied&&form.copied===m?'You copied the address, so your message is filled in for you. Gmail may join its lines.':'Gmail opens empty. Your message is copied when you tap Continue, so paste it there. To skip the copying, choose Link above: the address and message are filled in for you.'}
+  if($('copyT'))$('copyT').textContent=form.copied&&form.copied===m?'You copied the address, so your message is filled in for you. Gmail may join its lines.':'Gmail opens empty. Your message is copied when you tap Continue, so paste it there. Then type the first letters of their name in To.'}
 // show only the fields that the current choices need
 function shape(){const t=form?.type,v=t&&values(),sh=(i,on)=>{const e=$(i);if(e)e.hidden=!on};
-  if(t==='mail'){const nx=iOS&&v.app&&v.app!=='Other'?v.app:'your email app',L=v.how!=='file',share=v.how!=='link'&&canShare;sh('g-app2',iOS||!share);sh('g-copym',v.app==='Gmail'&&share);$('save').textContent=canShare?'Continue':'Open email';
-    $('howHint').textContent=v.how==='both'?`Next, tap ${nx}. The PDF is attached, and the link tells you when they open it. If they open only the PDF, you won’t see it.`:L?'You can see when they open it. Anyone who has the link can open it, until you delete it here.':canShare?`Next, tap ${nx}. You won’t see when they open it: only a link can tell you that.`:'The PDF is saved to your downloads. Attach it in the email window before you send. You won’t see when they open it.';
-    const b=$('f-body'),x=docOf(form.id),m=form.remind,T=[mailText(x,'',false,m),mailText(x,form.url,false,m),mailText(x,form.url,true,m)];if(T.includes(b.value))b.value=T[!L?0:v.how==='both'?2:1];copyMarks()}
+  if(t==='mail'){const nx=iOS&&v.app&&v.app!=='Other'?v.app:'your email app',share=v.how!=='link'&&canShare;sh('g-app2',iOS||!share);sh('g-copym',v.app==='Gmail'&&share);$('save').textContent=canShare?'Continue':'Open email';
+    $('howHint').textContent=v.how==='link'?'They can open the PDF from the link in your message, and you can see when they do.':share?`Tap Continue, then ${nx}. The PDF is already attached.`:'The PDF is saved to your downloads. Attach it in the email window before you send.';
+    const b=$('f-body'),x=docOf(form.id),m=form.remind,T=[mailText(x,form.url,false,m),mailText(x,form.url,true,m)];if(T.includes(b.value))b.value=T[v.how==='both'?1:0];copyMarks()}
   if(t==='shift'){sh('g-who',v.cl!=='no');sh('g-charge',v.bill);const F=$('form').elements;if(F.chargeRate&&v.client!==form.crFor&&(!F.chargeRate.value||form.crFor!==undefined&&form.autoCr)){F.chargeRate.value=plain(clients.find(k=>k.id===v.client)?.rate);form.autoCr=true}form.crFor=v.client}
   if(t==='exp'){sh('g-newcat',v.category==='+new');sh('g-who',v.cl!=='no');sh('g-charge',v.bill);const a=cents(v.amount),b=$('taxNow');if(b){b.hidden=!a||!!v.tax;b.textContent=a?'Includes GST of '+money(Math.round(a/11)):''}}
   if(t==='trip'){const od=v.dist==='odo';sh('g-odo1',od);sh('g-odo2',od);sh('g-km',!od);sh('g-who',v.cl!=='no');sh('g-charge',v.bill)}
@@ -789,10 +791,10 @@ async function makePdf(i,c){
   const wrap=(s,w,z=10,b)=>tidy(s).split(/\r?\n/).flatMap(p=>{const o=[];let l='';for(let t of p.match(/\S+\s*|\s+/g)||[]){if(wid((l+t).trimEnd(),z,b)<=w){l+=t;continue}if(l.trim())o.push(l.trimEnd());l='';while(wid(t.trimEnd(),z,b)>w){let n=1;while(wid(t.slice(0,n+1),z,b)<=w)n++;o.push(t.slice(0,n));t=t.slice(n)}l=t}if(l.trim())o.push(l.trimEnd());return o});
   const para=(s,x,w,z=10,o={})=>{for(const l of wrap(s,w,z,o.b)){need(z*1.4);T(l,x,y,z,o);y+=z*1.4}};
   const need=h=>{if(y+h>790){P.addPage();y=60;return true}};
-  const S=sums(lines),any=lines.some(taxed),nt=gstNote(lines,fr.gst),ICE='#e9f1fa',W=595;
+  const S=sums(lines),paid=Math.min(S.total,invPaid(i)),any=lines.some(taxed),nt=gstNote(lines,fr.gst),ICE='#e9f1fa',W=595;
   // band: what it is, how much, by when
   P.setFillColor(ICE);P.rect(0,0,W,132,'F');T(titleOf(lines,i),L,68,32,{b:1});T(i.number,L,94,13,{color:SOFT});
-  T(i.quote?'Total':'Amount due',R,46,10,{right:1,color:SOFT});T(money(S.total)+' AUD',R,74,23,{b:1,right:1});if(i.due)T((i.quote?'Valid until ':'Due ')+longD(i.due),R,94,11,{right:1,color:SOFT});
+  T(i.quote?'Total':'Amount due',R,46,10,{right:1,color:SOFT});T(money(S.total-paid)+' AUD',R,74,23,{b:1,right:1});if(i.due)T((i.quote?'Valid until ':'Due ')+longD(i.due),R,94,11,{right:1,color:SOFT});
   // who, to whom, details
   y=164;const y0=y;let bot=y;
   const col=(x,w,h,name,rs)=>{y=y0;T(h,x,y,10,{color:SOFT});y+=17;if(name)para(name,x,w,11.5,{b:1});for(const t of rs)if(t)para(t,x,w,10);bot=Math.max(bot,y)};
@@ -808,9 +810,10 @@ async function makePdf(i,c){
     let yy=y+18;const v=[l.qty,l.rate,...(trv?[l.travel?money(l.travel):'-']:[]),...(any?[l.free?'GST-free':money(l.gst)]:[]),money(l.amount)];v.forEach((t,k)=>T(t,xs[k],yy,10.5,{right:1,b:k===v.length-1}));
     for(const t of hd){T(t,L+8,yy,10.5,{b:1});yy+=14}for(const t of sb){T(t,L+8,yy,9.5,{color:SOFT});yy+=13}y+=h;P.setDrawColor('#c3d4e8');P.setLineWidth(.7);P.line(L,y,R,y)}
   // totals
-  need(110);y+=22;const tr=(a,b)=>{T(a,340,y,10.5,{color:SOFT});T(b,R-8,y,10.5,{right:1});y+=18};
+  need(paid?150:110);y+=22;const tr=(a,b)=>{T(a,340,y,10.5,{color:SOFT});T(b,R-8,y,10.5,{right:1});y+=18};
   if(S.add)tr('Subtotal',money(S.sub));if(any)tr(S.add?'GST (10%)':'GST included',money(S.add+S.inc));
-  P.setFillColor(GREY);P.rect(328,y-8,R-328,34,'F');T(i.quote?'Total':'Total amount due',340,y+13,11,{b:1,color:'#ffffff'});T(money(S.total)+' AUD',R-8,y+14,14,{b:1,right:1,color:'#ffffff'});y+=42;
+  if(paid){tr('Total',money(S.total));tr('Paid, thank you','-'+money(paid))}
+  P.setFillColor(GREY);P.rect(328,y-8,R-328,34,'F');T(i.quote?'Total':paid?'Amount due':'Total amount due',340,y+13,11,{b:1,color:'#ffffff'});T(money(S.total-paid)+' AUD',R-8,y+14,14,{b:1,right:1,color:'#ffffff'});y+=42;
   if(nt){T(nt,R-8,y,9.5,{right:1,color:SOFT});y+=16}
   if(i.showBal){y+=6;T('Total balance to pay up to date',340,y,10.5,{b:1});T(money(invBal(i)),R-8,y,11,{b:1,right:1});y+=16}
   y+=14;
@@ -832,7 +835,7 @@ async function savePdf(b){
   finally{b.disabled=false;b.textContent='Save PDF'}}
 const fileOf=(i,c)=>`${i.quote?'Quote':'Invoice'} ${(i.number+' '+c.name).replace(/[^\p{L}\p{N} _-]/gu,'').replace(/ +/g,' ').trim()}.pdf`;
 const APPURL=location.origin+location.pathname.replace(/[^/]*$/,'');
-function mailText(i,url,both,remind){const c=clients.find(k=>k.id===i.client),left=remind?dueLeft(i):invTotal(i),late=lateBy(i),what=`invoice ${i.number} for ${money(left)}${!remind&&i.due?', due '+longD(i.due):''}`,see=both?`It is attached, and you can also open it here:\n${url}`:url?`You can open it here:\n${url}`:'It is attached.';
+function mailText(i,url,both,remind){const c=clients.find(k=>k.id===i.client),left=i.quote?invTotal(i):dueLeft(i),got=i.quote?0:invPaid(i),late=lateBy(i),what=!left&&got?`invoice ${i.number} for ${money(invTotal(i))}, paid in full`:`invoice ${i.number} for ${money(left)}${got?` (${money(invTotal(i))} less ${money(got)} already paid)`:''}${!remind&&i.due?', due '+longD(i.due):''}`,see=both?`It is attached, and you can also open it here:\n${url}`:url?`You can open it here:\n${url}`:'It is attached.';
   if(i.quote){const w=`quote ${i.number} for ${money(left)}${i.due?', valid until '+longD(i.due):''}`;return`Hi ${c.name},\n\n${both?`Please find attached ${w}. You can also open it here:\n${url}`:url?`Here is ${w}. Open or download it here:\n${url}`:`Please find attached ${w}.`}\n\nIf you would like to go ahead, please reply to this email.\n\nThank you,\n${(i.sentDate?i.from:biz)?.name||''}`.trim()}
   const main=remind?`This is a friendly reminder that ${what} ${!i.due?'has not been paid yet':late>0?'was due on '+longD(i.due):late===0?'is due today':'is due on '+longD(i.due)}. ${see}\n\nIf you have already paid, thank you, and please ignore this message.`:both?`Please find attached ${what}. You can also open it here:\n${url}`:url?`Here is ${what}. Open or download it here:\n${url}`:`Please find attached ${what}.`;
   return`Hi ${c.name},\n\n${main}\n\nThank you,\n${(i.sentDate?i.from:biz)?.name||''}`.trim()}
@@ -840,14 +843,14 @@ const payRows=(f,n)=>{const b=[['Bank name',f?.bankName],['Account name',f?.bank
 // puts the PDF in storage and makes the page the client sees
 async function publish(i,c,file,token){const path=`${user}/${i.id}/${crypto.randomUUID()}.pdf`,f=i.sentDate?i.from:biz,to=i.sentDate?i.to:toOf(c);
   const q=await sb.storage.from('invoices').upload(path,file,{contentType:TYPE.pdf});if(q.error)throw q.error;
-  chk(await sb.from('invoice_links').insert({token,user_id:user,invoice_id:i.id,path,data:{...(i.quote?{kind:'quote'}:{}),number:i.number,from:f?.name||'',to:to.name,total:invTotal(i),due:i.due||'',pay:i.quote?[]:payRows(f,i.number)}}));
+  chk(await sb.from('invoice_links').insert({token,user_id:user,invoice_id:i.id,path,data:{...(i.quote?{kind:'quote'}:{}),number:i.number,from:f?.name||'',to:to.name,total:i.quote?invTotal(i):dueLeft(i),...(!i.quote&&invPaid(i)?{full:invTotal(i),paid:Math.min(invTotal(i),invPaid(i))}:{}),due:i.due||'',pay:i.quote?[]:payRows(f,i.number)}}));
   links.push({token,invoice_id:i.id,created_at:new Date().toISOString(),first_opened:null,last_opened:null,opens:0})}
 const dropFiles=async id=>{const b=sb.storage.from('invoices'),p=`${user}/${id}`,{data,error}=await b.list(p);if(error)throw error;if(data.length){const q=await b.remove(data.map(f=>p+'/'+f.name));if(q.error)throw q.error}chk(await sb.from('invoice_links').delete().eq('user_id',user).eq('invoice_id',id));links=links.filter(l=>l.invoice_id!==id)};
 async function sendMail(v,id,c){
-  const i=docOf(id),m=blocked(i),f=form,b=$('save'),L=v.how!=='file',share=v.how!=='link'&&canShare;if(m)return fail(m);
+  const i=docOf(id),m=blocked(i),f=form,b=$('save'),share=v.how!=='link'&&canShare;if(m)return fail(m);
   const to=canShare?c.email||'':v.to;
   if(!canShare&&!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(v.to))return fail('Enter one valid email address.','to');if(!v.subject)return fail('Enter a subject.','subject');
-  if(L&&!v.body.includes(f.url))return fail('The link is missing from the message. Paste it back, or choose the attachment: '+f.url);
+  if(!v.body.includes(f.url))return fail('The link is missing from the message. Paste it back: '+f.url);
   // the new tab has to be opened during the tap, or browsers block it
   const tabW=!canShare&&v.app!=='Other'?window.open('','_blank'):null;if(tabW)tabW.opener=null;
   const label=b.textContent;b.disabled=true;b.textContent='Preparing…';
@@ -855,11 +858,11 @@ async function sendMail(v,id,c){
   let text=v.body;if(iOS&&share&&v.app==='Gmail'){const raw=$('f-body').value;if(!f.copied||f.copied!==c.email)await navigator.clipboard.writeText(raw).then(()=>{f.copied=raw},()=>{f.copied=''});if(f.copied===raw)text=''}
   const back=()=>{b.disabled=false;b.textContent=label};
   try{f.file??=new File([await makePdf(i,c)],fileOf(i,c),{type:TYPE.pdf})}catch(e){tabW?.close();back();return fail('Couldn’t make the PDF. Check your connection and try again.')}
-  if(L&&!f.up){let bad=null;try{await publish(i,c,f.file,f.token)}catch(e){bad=e}if(bad){tabW?.close();back();if(form===f)fail('Couldn’t create the link, so nothing was opened. Check your connection and try again.');return}f.up=true}
+  if(!f.up){let bad=null;try{await publish(i,c,f.file,f.token)}catch(e){bad=e}if(bad){tabW?.close();back();if(form===f)fail('Couldn’t create the link, so nothing was opened. Check your connection and try again.');return}f.up=true}
   if(form!==f){tabW?.close();return}
-  if(canShare)lsSet('how2',v.how);if(v.app)lsSet('mail',v.app);
+  if(v.app)lsSet('mail',v.app);
   if(share){try{await navigator.share({files:[f.file],title:v.subject,...(text?{text:iOS?text.replace(/([^\s])\n/g,'$1 \n'):text}:{})})}catch(e){back();if(form===f&&e.name!=='AbortError')fail('The PDF is ready. Tap the button once more.');return}}
-  else{const u=mailUrl(v.app,to,v.subject,text);if(tabW)tabW.location=u;if(!L)await saveFile({filename:f.file.name,data:f.file});if(!tabW)location.href=u}
+  else{const u=mailUrl(v.app,to,v.subject,text);if(tabW)tabW.location=u;if(v.how!=='link')await saveFile({filename:f.file.name,data:f.file});if(!tabW)location.href=u}
   if(!canShare&&!c.email){const{id:k,...d}=c;db.doc('clients/'+k).set({...d,email:v.to}).catch(()=>{})}
   if(form!==f)return;open(i.quote?'quo':'inv',c.id,id,undefined,{asked:1});if(i.sentDate)toast('Finish sending in your email app')}
 async function unsend(b){const{lines,from,to,balance,sentDate,sentTime,id,...d}=invoices.find(k=>k.id===form.id),c=form.clientId;b.disabled=true;if(await put('invoices',id,d))open('inv',c,id);else b.disabled=false}
@@ -893,7 +896,7 @@ document.addEventListener('click',e=>{
    case'bizback':open('biz',undefined,undefined,undefined,{back:{type:form.type,clientId:form.clientId,id:form.id,vals:form.type==='invoice'?{v:values(),newId:form.newId,lines:readQuo().map(({name,qty,price,free})=>({name,qty,price,free}))}:undefined}});break;
    case'mail':open('mail',form.clientId,form.id);break;case'nudge':open('mail',form.clientId,form.id,undefined,{remind:1});break;case'seen':markSeen();render();break;case'pushon':pushOn(b);break;case'pushoff':pushOff(b);break;
    case'pdf':savePdf(b);break;case'unsend':unsend(b);break;case'quote':open('quote',c?.id);break;case'editquo':open('quote',form.clientId,form.id);break;case'convert':convert(b);break;case'addquo':$('qis').insertAdjacentHTML('beforeend',quoRow());$('qis').lastElementChild.querySelector('input').focus();sum();break;case'rmquo':b.closest('[data-qi]').remove();sum();break;case'editinv':open('invoice',form.clientId,form.id);break;
-   case'paid':markPaid(b);break;case'payinv':{const i=invoices.find(k=>k.id===form.id);open('pay',i.client,undefined,undefined,{invoice:i.id,amount:invTotal(i)-invPaid(i)});break}
+   case'paid':markPaid(b);break;case'payinv':{const i=invoices.find(k=>k.id===form.id);open('pay',i.client,undefined,undefined,{invoice:i.id,amount:i.sentDate?null:dueLeft(i)});break}
    case'export':loadLib().catch(()=>{});open('export',c?.id);break;case'cancel':close();break;case'delete':remove(b);break;case'rmcf':b.parentNode.remove();break;case'rmstaff':b.closest('[data-sr]').remove();break;
    case'addcf':$('cfs').insertAdjacentHTML('beforeend',cfRow({id:uid(),label:''}));$('cfs').lastElementChild.firstElementChild.focus()}});
 // the suggested description follows the chosen days until it is edited
