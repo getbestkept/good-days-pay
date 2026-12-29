@@ -85,6 +85,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:500;font-size:
 .seg span{display:grid;place-items:center;text-align:center;padding:4px 8px;line-height:1.25;min-height:48px;border:1.5px solid var(--line);border-radius:24px}
 .seg input:checked+span{background:var(--sel);color:var(--card);border-color:var(--sel)}.seg input:focus-visible+span{outline:3px solid var(--link);outline-offset:2px}
 .chk{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:400;font-size:16px}.chk input{margin:0;width:22px;height:22px;accent-color:var(--blue);flex:none}
+.lgo{display:block;max-width:170px;max-height:60px}.paper .lgo{margin:14px 16px}.lgb{display:grid;gap:10px;justify-items:start}.lgb .lgo{background:#fff}.lgb .btns{display:flex;gap:10px}.lgb .btns button{flex:none;width:auto;padding:0 20px;white-space:nowrap}
 .paper{background:#fff;color:#16243c;border-radius:12px;overflow:hidden;border:1px solid var(--line);--soft:#52637d;--line:#d9e5f3}
 .ph{background:#e9f1fa;padding:16px;display:flex;justify-content:space-between;gap:12px;font-size:14px}.ph b{display:block;font:700 24px/1.2 Satoshi,Figtree,sans-serif}.ph span:last-child{text-align:right}
 .pb{padding:14px 16px 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.pb p{margin:0;font-size:14px;color:var(--soft)}.pb p b{display:block;font-size:16px;color:#16243c}.pb>small{color:var(--soft);font-size:14px}
@@ -364,11 +365,12 @@ const gstNote=(ls,reg)=>{const t=ls.filter(taxed);if(!reg&&!t.length)return'Not 
 const sums=ls=>{const f=(m,k)=>ls.reduce((t,l)=>t+(l.mode===m?l[k]:0),0),add=f('add','gst'),inc=f('inc','gst'),total=ls.reduce((t,l)=>t+l.amount,0);return{add,inc,total,sub:total-add}};
 const titleOf=(ls,i)=>i.quote?'Quote':ls.some(taxed)?'Tax Invoice':'Invoice';
 // one row per day, or one row for everything (split if some of it is GST-free)
-const expRow=l=>({head:l.name,sub:l.job?[]:[(l.km?'':'Expense, ')+longD(l.date)],qty:l.km?kmT(l.km):l.job?String(l.qty):'1',rate:money(l.km||l.job?l.rate:l.base),travel:0,gst:l.gst,free:!taxed(l),amount:l.base});
+const line1=t=>String(t||'').split('\n')[0].trim(),rest=t=>{const a=String(t||'').replace(/\r/g,'').replace(/\n\s*\n\s*/g,'\n\n').split('\n').slice(1).map(k=>k.trim());while(a.length&&!a[0])a.shift();return a};
+const expRow=l=>({head:l.job?line1(l.name):l.name,sub:l.job?rest(l.name):[(l.km?'':'Expense, ')+longD(l.date)],qty:l.km?kmT(l.km):l.job?String(l.qty):'1',rate:money(l.km||l.job?l.rate:l.base),travel:0,gst:l.gst,free:!taxed(l),amount:l.base});
 const rowsOf=(i,ls)=>i.layout!=='one'?ls.map(l=>l.exp?expRow(l):({head:longD(l.date),sub:[...(l.place?['['+l.place+' support]']:[]),...(l.staff?['Labour, '+l.staff]:[]),tm(l.start)+' - '+tm(l.end),...(i.detail&&l.text?[l.text]:[])],qty:qty(l.min),rate:money(l.rate),travel:l.travel,gst:l.gst,free:!taxed(l),amount:l.base??l.amount})):
   [...[true,false].map(k=>ls.filter(l=>!l.exp&&taxed(l)===k)).filter(g=>g.length).map((g,_,a)=>{const b=g.reduce((t,l)=>t+(l.base??l.amount),0);return{head:i.summary+(a.length>1?taxed(g[0])?' (taxable)':' (GST-free)':''),sub:[],qty:'1',rate:money(b),travel:0,gst:g.reduce((t,l)=>t+l.gst,0),free:!taxed(g[0]),amount:b}}),...ls.filter(l=>l.exp).map(expRow)];
 const paper=(i,c)=>{const ls=invLines(i),S=sums(ls),reg=(i.sentDate?i.from:biz)?.gst,any=ls.some(taxed),note=gstNote(ls,reg),paid=Math.min(S.total,invPaid(i));
-  return`<div class="paper"><div class="ph"><span><b>${titleOf(ls,i)}</b>${esc(i.number)}</span><span><b>${money(S.total-paid)}</b>${i.due?(i.quote?'Valid until ':'Due ')+dy(i.due):dy(i.date)}</span></div><div class="pb"><p>${i.quote?'Quote for':'Bill to'}<b>${esc(c.name)}</b></p>
+  return`<div class="paper">${logoOf(i)?`<img class="lgo" src="${esc(logoOf(i))}" alt="Logo">`:''}<div class="ph"><span><b>${titleOf(ls,i)}</b>${esc(i.number)}</span><span><b>${money(S.total-paid)}</b>${i.due?(i.quote?'Valid until ':'Due ')+dy(i.due):dy(i.date)}</span></div><div class="pb"><p>${i.quote?'Quote for':'Bill to'}<b>${esc(c.name)}</b></p>
   <ul class="lines">${rowsOf(i,ls).map(l=>`<li><span>${esc(l.head)}${l.sub.map(t=>`<small>${esc(t)}</small>`).join('')}<small>${esc(l.qty)} × ${l.rate}${l.travel?' + travel '+money(l.travel):''}${any?l.free?', GST-free':', GST '+money(l.gst):''}</small></span><span>${money(l.amount)}</span></li>`).join('')}</ul>
   ${S.add?`<p class="pr"><span>Subtotal</span><span>${money(S.sub)}</span></p>`:''}${any?`<p class="pr"><span>GST${S.add?'':' included'}</span><span>${money(S.add+S.inc)}</span></p>`:''}${paid?`<p class="pr"><span>Total</span><span>${money(S.total)}</span></p><p class="pr"><span>Paid, thank you</span><span>−${money(paid)}</span></p>`:''}<p class="pr pt"><span>${i.quote?'Total':paid?'Amount due':'Total amount due'}</span><span>${money(S.total-paid)}</span></p>${note?`<small>${note}</small>`:''}${i.showBal?`<p class="pr"><span>Total balance to pay up to date</span><span>${money(invBal(i))}</span></p>`:''}</div></div>`};
 function steps(i,c){const o=openedAt(i.id),ls=linksOf(i.id),n=ls.reduce((t,l)=>t+l.opens,0),left=dueLeft(i),late=lateBy(i),li=(k,t,s)=>`<li class="${k}"><b>${t}</b>${s?`<small>${s}</small>`:''}</li>`,a=[];
@@ -383,7 +385,7 @@ const foot=(del,save='Save')=>`<p class="err" id="err" role="alert" hidden></p><
 const matRow=k=>{const rid=uid(),known=k&&mats.some(m=>m.id===k.mat);return`<div class="mi" data-mi="${rid}"><label>Material<span class="rq"> *</span><select class="f" data-m1><option value="">Choose</option>${mats.map(m=>`<option value="${esc(m.id)}" ${k?.mat===m.id?'selected':''}>${esc(m.name)}, per ${esc(m.unit)}</option>`).join('')}${k&&!known?`<option value="${esc(k.mat)}" selected data-old="${esc(k.name)}" data-unit="${esc(k.unit)}">${esc(k.name)}, per ${esc(k.unit)}</option>`:''}<option value="+new" ${!k&&!mats.length?'selected':''}>New material…</option></select></label>
   <div class="two" data-new ${!k&&!mats.length?'':'hidden'}><label>Name<span class="rq"> *</span><input class="f" data-nm maxlength="80"></label><label>Priced per${unitSel('data-un')}</label></div><label data-un2 hidden>What it is priced per<span class="rq"> *</span><input class="f" maxlength="20" placeholder="e.g. carton"></label>
   <div class="two"><label>Quantity<span class="rq"> *</span><input class="f" data-q inputmode="decimal" value="${k?esc(k.qty):'1'}"></label><label>Price for one ($)<span class="rq"> *</span><input class="f" data-p inputmode="decimal" value="${k?plain(k.price):''}"></label></div><div class="hd"><span class="hint" data-t style="margin:0"></span><button type="button" class="link" data-do="rmitem">Remove</button></div></div>`};
-const quoRow=k=>`<div class="mi" data-qi><label>What it is for<span class="rq"> *</span><input class="f" data-qn maxlength="200" value="${esc(k?.name||'')}" placeholder="e.g. Paint two bedrooms"></label><div class="two"><label>Quantity<span class="rq"> *</span><input class="f" data-qq inputmode="decimal" value="${esc(k?.qty??1)}"></label><label>Price for one ($)<span class="rq"> *</span><input class="f" data-qp inputmode="decimal" value="${plain(k?.price)}"></label></div>${biz?.gst?`<label class="chk"><input type="checkbox" data-qf ${k?.free?'checked':''}>GST-free</label>`:''}<div class="hd"><span class="hint" data-qt style="margin:0"></span><button type="button" class="link" data-do="rmquo">Remove</button></div></div>`;
+const quoRow=k=>`<div class="mi" data-qi><label>What it is for<span class="rq"> *</span><textarea class="f gr" data-qn rows="2" maxlength="600" placeholder="e.g. Paint two bedrooms&#10;Two coats, white">${esc(k?.name||'')}</textarea><small class="hint" style="display:block;margin-top:6px">The first line is the title. Add details on the lines below.</small></label><div class="two"><label>Quantity<span class="rq"> *</span><input class="f" data-qq inputmode="decimal" value="${esc(k?.qty??1)}"></label><label>Price for one ($)<span class="rq"> *</span><input class="f" data-qp inputmode="decimal" value="${plain(k?.price)}"></label></div>${biz?.gst?`<label class="chk"><input type="checkbox" data-qf ${k?.free?'checked':''}>GST-free</label>`:''}<div class="hd"><span class="hint" data-qt style="margin:0"></span><button type="button" class="link" data-do="rmquo">Remove</button></div></div>`;
 const readQuo=()=>[...document.querySelectorAll('[data-qi]')].map(e=>{const g=a=>e.querySelector(a);return{e,name:g('[data-qn]').value.trim(),qty:num(g('[data-qq]').value.trim()),price:cents(g('[data-qp]').value),raw:g('[data-qp]').value.trim(),free:!!g('[data-qf]')?.checked}});
 // one question in every cost form: is it for a client, and do they pay for it
 const paidWith=(v,l)=>segs('paid',METHODS.map(k=>[k,k]),v||'',l).replace('class="seg"','class="seg" style="grid-template-columns:repeat(3,1fr)"');
@@ -473,7 +475,7 @@ function open(type,clientId,id,vals,pre){
     <div class="sum"><span id="sumH"></span><b id="sumA"></b></div>${foot(x&&'Delete this trip')}`;
   }else if(type==='job'){
     const j=x.job,iv=invOf(x.id);
-    h=`<h2 id="dt">${j.quote?'Quoted work':'Other work'}</h2><p class="hint">${j.number?`From quote ${esc(j.number)}. `:''}${iv?`On invoice ${esc(iv.number)}. ${iv.sentDate?'It has been sent, so changes here update the balance but not that invoice.':'It is not sent yet, so it will update too.'}`:''}</p>${inp('name','What it is for',j.name,'maxlength="200"')}<div class="two">${inp('qty','Quantity',j.qty,'inputmode="decimal"')}${inp('price','Price for one ($)',plain(j.price),'inputmode="decimal"')}</div>${inp('date','Date',x.date,'type="date"')}${foot('Delete this charge')}`;
+    h=`<h2 id="dt">${j.quote?'Quoted work':'Other work'}</h2><p class="hint">${j.number?`From quote ${esc(j.number)}. `:''}${iv?`On invoice ${esc(iv.number)}. ${iv.sentDate?'It has been sent, so changes here update the balance but not that invoice.':'It is not sent yet, so it will update too.'}`:''}</p><label for="f-name">What it is for<textarea class="f gr" id="f-name" name="name" rows="2" maxlength="600">${esc(j.name)}</textarea><small class="hint" style="display:block;margin-top:6px">The first line is the title. Add details on the lines below.</small></label><div class="two">${inp('qty','Quantity',j.qty,'inputmode="decimal"')}${inp('price','Price for one ($)',plain(j.price),'inputmode="decimal"')}</div>${inp('date','Date',x.date,'type="date"')}${foot('Delete this charge')}`;
   }else if(type==='howto'){
     h=`<h2 id="dt">Put it on your home screen</h2>${steps1()}`;
   }else if(type==='pickc'){
@@ -514,7 +516,7 @@ function open(type,clientId,id,vals,pre){
     const v=biz||{},foldA=t=>`<section class="sec2"><h3>${t}</h3><div class="stackf">`,foldB='</div></section>';
     h=`<h2 id="dt">My details</h2><label class="chk"><input type="checkbox" id="f-invoices" name="invoices" ${v.invoices!==false?'checked':''}>I want to send invoices</label>
     <div id="g-inv" style="display:grid;gap:16px"><p class="hint" style="margin-top:-8px">Printed on every invoice.</p>
-    ${inp('name','Name or business name',v.name||'','maxlength="80"')}${inp('abn','ABN <small class="lb">You need an ABN to send invoices.</small>',abnFmt(v.abn),'inputmode="numeric" maxlength="20"')}${inp('address','Address',v.address||v.contact||'','maxlength="200"')}
+    ${inp('name','Name or business name',v.name||'','maxlength="80"')}${inp('abn','ABN <small class="lb">You need an ABN to send invoices.</small>',abnFmt(v.abn),'inputmode="numeric" maxlength="20"')}<div class="lgb" role="group" aria-labelledby="lgl"><span id="lgl" class="lgt">Logo (optional)</span><input type="hidden" name="logo" id="f-logo" value="${esc(v.logo||'')}"><input type="file" id="logoF" accept="image/*" hidden><div id="lgv" class="lgb"></div></div>${inp('address','Address',v.address||v.contact||'','maxlength="200"')}
     <div class="two">${inp('phone','Phone',v.phone||'','type="tel" maxlength="40"')}${inp('email','Email',v.email||'','type="email" maxlength="120"')}</div>
     ${foldA('GST',v.gst?'Registered':'Not registered')}${segs('reg',[['no','No'],['yes','Yes']],v.gst?'yes':'no','Are you registered for GST?')}
     ${segs('gmode',[['add','Add 10% GST on top'],['inc','GST is already included']],v.gst||'add','Your hourly rates and travel charges')}
@@ -529,7 +531,7 @@ function open(type,clientId,id,vals,pre){
     const av=moves().filter(e=>e.client===c.id&&e.kind!=='pay'&&(!invOf(e.id)||invOf(e.id).id===id)).sort((a,b)=>(b.date+(b.start||'')).localeCompare(a.date+(a.start||''))),ms=[...new Set(av.map(e=>e.date.slice(0,7)))];
     const typed=vals?.lines||(av.length?[]:[null]);
     h=`<h2 id="dt">${x?'Edit invoice':'Create invoice'}</h2>${needBiz()}${av.length?`<fieldset><legend>Choose what to include</legend><div class="chips"><button type="button" data-sel="">Select all</button>${ms.map(m=>`<button type="button" data-sel="${m}">${esc(dl(m+'-01',{month:'short',year:'numeric'}))}</button>`).join('')}<button type="button" data-sel="none">Clear</button></div>
-    <ul class="pick">${av.map(e=>`<li><label class="chk"><input type="checkbox" id="f-e_${esc(e.id)}" name="e_${esc(e.id)}" data-m="${esc(e.date.slice(0,7))}" ${!x||x.items.includes(e.id)?'checked':''}><span>${esc(dl(e.date))}<small>${e.trip?`Trip, ${esc(kmT(e.trip.km))}, ${esc(tripWay(e.trip))}`:e.staff?`${esc(e.staff.name)}, ${esc(tm(e.start))} to ${esc(tm(e.end))}, ${dur(minsOf(e))}`:e.job?(e.job.quote?'Quoted work, ':'Other work, ')+esc(e.job.name):e.kind==='exp'?'Expense, '+esc(e.description||e.merchant||e.category):`${esc(tm(e.start))} to ${esc(tm(e.end))}, ${dur(worked(e))}`}</small></span>${money(earned(e))}</label></li>`).join('')}</ul></fieldset>`:'<p class="hint" style="margin:0">No logged hours are waiting for an invoice. List what you are charging for.</p>'}
+    <ul class="pick">${av.map(e=>`<li><label class="chk"><input type="checkbox" id="f-e_${esc(e.id)}" name="e_${esc(e.id)}" data-m="${esc(e.date.slice(0,7))}" ${!x||x.items.includes(e.id)?'checked':''}><span>${esc(dl(e.date))}<small>${e.trip?`Trip, ${esc(kmT(e.trip.km))}, ${esc(tripWay(e.trip))}`:e.staff?`${esc(e.staff.name)}, ${esc(tm(e.start))} to ${esc(tm(e.end))}, ${dur(minsOf(e))}`:e.job?(e.job.quote?'Quoted work, ':'Other work, ')+esc(line1(e.job.name)):e.kind==='exp'?'Expense, '+esc(e.description||e.merchant||e.category):`${esc(tm(e.start))} to ${esc(tm(e.end))}, ${dur(worked(e))}`}</small></span>${money(earned(e))}</label></li>`).join('')}</ul></fieldset>`:'<p class="hint" style="margin:0">No logged hours are waiting for an invoice. List what you are charging for.</p>'}
     <div id="qis" class="stackf" style="gap:12px">${typed.map(quoRow).join('')}</div><button type="button" class="now" data-do="addquo">Add other work or an item</button>
     <div class="sum"><span id="sumH"></span><b id="sumA"></b></div>
     <div class="two">${inp('date','Issue date',v.date,'type="date"')}${inp('due','Due date',v.due,'type="date"')}</div>${inp('number','Invoice number',v.number,'maxlength="30"')}
@@ -566,6 +568,7 @@ ${foot('','Export Excel file')}`;
   if(type==='invoice'){const w=values();form.autoDue=addDays(w.date||today(),biz?.terms??14);form.auto=w.number===numFor(c,w.date||today(),id)?w.number:null;if(!w.summary)F.elements.summary.value=form.autoSum=defSum(pickedDates())}
   if(type==='exp'){form.autoAmt=!x||x.amount===(x.items||[]).reduce((t,k)=>t+Math.round(k.qty*k.price),0);sumItems();form.autoCharge=!x?.charge||x.charge===x.amount}
   if(type==='work'&&vals)form.gst=vals.gst??form.gst;
+  if(type==='biz')showLogo();
   syncT();shape();sum();if(!$('dlg').open){$('dlg').showModal();$('dt').tabIndex=-1;$('dt').focus({preventScroll:true})}F.querySelectorAll('textarea.gr').forEach(grow);$('dlg').scrollTop=0;
   if(type==='quote')form.auto=x?null:$('form').elements.number.value;
   if(!vals&&!id&&type==='pay')F.elements.amount.focus();if(!vals&&type==='client'&&!c)F.elements.name.focus();
@@ -595,7 +598,7 @@ function suggest(e){const[a,b]=lineAt(e),q=e.value.slice(a,b).trim().toLowerCase
 function useSug(n){const e=$('f-description'),[a,b]=lineAt(e),d=form.sug[n];e.setRangeText(d,a,b,'end');e.focus();grow(e);form.sug=[];$('sug').hidden=true}
 const rngMarks=()=>{const F=$('form').elements,k=F.from.value+'|'+F.to.value;for(const b of $('form').querySelectorAll('[data-rng]'))b.setAttribute('aria-pressed',b.dataset.rng===k)};
 // a description box grows with its text, up to five lines
-const grow=e=>{e.style.height='auto';e.style.height=Math.min(e.scrollHeight+3,144)+'px'};
+const grow=e=>{e.style.height='auto';e.style.height=Math.min(e.scrollHeight+3,e.id==='f-description'?144:264)+'px'};
 // show only the fields that the current choices need
 function shape(){const t=form?.type,v=t&&values();if(t)stars(t,v);const sh=(i,on)=>{const e=$(i);if(e)e.hidden=!on};
   if(t==='mail'){const nx=iOS&&v.app&&v.app!=='Other'?v.app:'your email app',share=v.how!=='link'&&canShare;sh('g-app2',iOS||!share);sh('g-copym',v.app==='Gmail'&&share);$('save').textContent=canShare?'Continue':'Open email';
@@ -665,13 +668,13 @@ async function markPaid(b,method){const i=invoices.find(k=>k.id===form.id),a=due
   try{await db.doc('entries/'+id).set({kind:'pay',client:i.client,date:today(),time:now5(),amount:a,method,note:'',invoice:i.id,made:Date.now()})}catch(e){b.disabled=false;if(form===f)fail(why(e));return}
   if(form===f)close();toast(`${i.number} is paid. ${money(a)} received`,()=>db.doc('entries/'+id).delete().catch(()=>toast('Could not undo it. Check your connection.')))}
 async function markSent(id){
-  const q=quotes.find(k=>k.id===id);if(q){const{id:_,...d}=q,n={...d,gst:biz?.gst||'',from:biz,to:toOf(clients.find(k=>k.id===d.client)),sentDate:today(),sentTime:nowT()};if(await put('settings',id,n))toast(invSent(n));return}
+  const q=quotes.find(k=>k.id===id);if(q){const{id:_,...d}=q,n={...d,gst:biz?.gst||'',from:fromOf(),to:toOf(clients.find(k=>k.id===d.client)),sentDate:today(),sentTime:nowT()};if(await put('settings',id,n))toast(invSent(n));return}
  const{id:_,...d}=invoices.find(i=>i.id===id),c=clients.find(k=>k.id===d.client);
-  const n={...d,lines:invLines(d),balance:owing(invoices.find(i=>i.id===id)),from:biz,to:toOf(c),sentDate:today(),sentTime:nowT()};
+  const n={...d,lines:invLines(d),balance:owing(invoices.find(i=>i.id===id)),from:fromOf(),to:toOf(c),sentDate:today(),sentTime:nowT()};
   const ok=await put('invoices',id,n);if(ok)toast(invSent(n));return ok}
 // shows what is missing from the first unfinished line
 function badRow(ls){const bad=(m,k,q)=>{fail(m);k.e.querySelector(q).focus();return true};
-  for(const k of ls){if(!k.name)return bad('Enter what each line is for.',k,'[data-qn]');if(!k.qty)return bad(`Enter the quantity for ${k.name}.`,k,'[data-qq]');if(!k.price)return bad(`Enter the price for ${k.name}, such as 450 or 45.50.`,k,'[data-qp]')}return false}
+  for(const k of ls){if(!k.name)return bad('Enter what each line is for.',k,'[data-qn]');if(!k.qty)return bad(`Enter the quantity for ${line1(k.name)}.`,k,'[data-qq]');if(!k.price)return bad(`Enter the price for ${line1(k.name)}, such as 450 or 45.50.`,k,'[data-qp]')}return false}
 async function saveQuo(v,x,nid,c){
   c??=clients.find(k=>k.id===v.client);if(!c)return fail('Choose a client.','client');const ls=readQuo().filter(k=>k.name||k.raw);
   if(!ls.length)return fail('Add at least one line with a price.');
@@ -784,7 +787,7 @@ async function build({who,other,from,to}){
   const W=f=>r=>r.x.kind==='work'?f(r.x):null,N=f=>r=>r.x.kind==='pay'?null:f(r.x),X=f=>r=>r.x.kind==='exp'?f(r.x):null,S=f=>r=>r.x.staff?f(r.x):null,H=f=>r=>r.x.kind==='work'||r.x.staff?f(r.x):null,P=f=>r=>r.x.kind==='pay'?f(r.x):null,extra=new Map();
   for(const r of rows)for(const o of customs(r.x)){const k=o.label.toLowerCase();if(!extra.has(k))extra.set(k,o.label)}
   const cols=[['Client',22,r=>r.c.name||null],['Type',11,r=>r.x.job?r.x.job.quote?'Quoted work':'Other work':r.x.trip?'Trip':r.x.staff?'Staff':({pay:'Payment',exp:'Expense'})[r.x.kind]||'Work'],['Date',12,r=>xd(r.x.date),D],['Start',11,H(x=>xt(x.start)),T],['Finish',11,H(x=>xt(x.end)),T],['Break (min)',12,H(x=>x.breakMin||null)],
-   ['Hours',10,W(x=>worked(x)/60),'0.00'],['Location',11,W(x=>x.place||null)],['Rate',11,W(x=>x.rate/100),$f],['Travel',11,W(x=>x.travel?x.travel/100:null),$f],['GST',11,N(x=>x.charge!==0&&gstOf(x)?gstOf(x)/100:null),$f],['Charged',13,N(x=>x.kind==='work'||x.charge?earned(x)/100:null),$f],['Category',18,N(x=>x.category||null)],['Description',30,N(x=>x.job?`${x.job.name}, ${x.job.qty} at ${money(x.job.price)}`:x.description||null)],
+   ['Hours',10,W(x=>worked(x)/60),'0.00'],['Location',11,W(x=>x.place||null)],['Rate',11,W(x=>x.rate/100),$f],['Travel',11,W(x=>x.travel?x.travel/100:null),$f],['GST',11,N(x=>x.charge!==0&&gstOf(x)?gstOf(x)/100:null),$f],['Charged',13,N(x=>x.kind==='work'||x.charge?earned(x)/100:null),$f],['Category',18,N(x=>x.category||null)],['Description',30,N(x=>x.job?`${x.job.name.replace(/\s*\n\s*/g,', ')}, ${x.job.qty} at ${money(x.job.price)}`:x.description||null)],
    ['Staff',16,S(x=>x.staff.name)],['Staff type',13,S(x=>x.staff.kind==='abn'?'Contractor':'Employee')],['Staff ABN',16,S(x=>x.staff.abn||null)],['Staff hours',12,S(x=>minsOf(x)/60),'0.00'],['Staff pay rate',13,S(x=>x.rate/100),$f],
    ['Spent',12,X(x=>x.trip||x.job?null:x.amount/100),$f],['GST paid',11,X(x=>x.tax?x.tax/100:null),$f],['Shop or supplier',20,X(x=>x.merchant||null)],['Paid with',14,X(x=>x.paid||null)],['Materials',30,X(x=>itemsText(x)||null)],['Trip',30,X(x=>x.trip?tripWay(x.trip):null)],['Dashboard start',16,X(x=>x.trip?.start??null),'0.#'],['Dashboard end',16,X(x=>x.trip?.end??null),'0.#'],['Km',9,X(x=>x.trip&&!x.trip.open?x.trip.km:null),'0.0'],
    ...[...extra].map(([k,l])=>[l,20,r=>customs(r.x).filter(o=>o.label.toLowerCase()===k).map(o=>o.value).join(', ')||null]),
@@ -841,6 +844,8 @@ async function exportX(v){
   finally{b.disabled=false;b.textContent='Export Excel file'}}
 
 /* ---------- invoice PDF ---------- */
+// a sent invoice only remembers that it had a logo, so the picture is stored once
+const fromOf=()=>biz&&{...biz,logo:!!biz.logo},logoOf=i=>(!i.sentDate||i.from?.logo)&&biz?.logo||'';
 const toOf=c=>({name:c.name,address:c.address||c.billTo||'',email:c.email||'',phone:c.phone||'',abn:c.abn||''});
 // Built-in PDF fonts cover Latin text only, so any other script (Korean, for example) is drawn as a sharp image of the text.
 const cx=document.createElement('canvas').getContext('2d'),latin=s=>/^[\x20-\xff]*$/.test(s);
@@ -852,6 +857,13 @@ let fontJob=null;const pdfFonts=()=>fontJob??=(async()=>{
   try{const css=await(await grab(FS)).text(),get=async w=>{const k=css.split('@font-face').find(t=>t.includes(`font-weight: ${w}`)||t.includes(`font-weight:${w}`)),m=/url\(['"]?([^'")]+\.ttf)/.exec(k);const b=await(await grab(new URL(m[1],FS))).arrayBuffer();if(new DataView(b).getUint32(0)!==0x10000)throw 0;return b64(b)};return await Promise.all([get(400),get(700)])}
   catch(e){return Promise.all(['regular','bold'].map(async n=>b64(await(await grab(`fonts/figtree-${n}.ttf`)).arrayBuffer())))}
 })().catch(e=>{fontJob=null;throw e});
+// the logo is kept small and flat on white, so it prints the same everywhere
+function showLogo(){const v=$('f-logo');if(!v)return;$('lgv').innerHTML=`${v.value?`<img class="lgo" src="${esc(v.value)}" alt="Your logo">`:''}<div class="btns"><button type="button" class="sec" data-do="picklogo">${v.value?'Change logo':'Add logo'}</button>${v.value?'<button type="button" class="sec" data-do="rmlogo">Remove</button>':''}</div>`}
+async function readLogo(file){const f=form,u=URL.createObjectURL(file);$('err').hidden=true;
+  try{const m=new Image();m.src=u;await m.decode();const w=m.naturalWidth,h=m.naturalHeight;if(!w||!h)throw 0;const k=Math.min(1,680/w,240/h),n=document.createElement('canvas');n.width=Math.max(1,Math.round(w*k));n.height=Math.max(1,Math.round(h*k));
+    const g=n.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,n.width,n.height);g.imageSmoothingQuality='high';g.drawImage(m,0,0,n.width,n.height);const a=n.toDataURL('image/png'),b=n.toDataURL('image/jpeg',.92);
+    if(form!==f)return;$('f-logo').value=a.length<8e4||a.length<b.length?a:b;showLogo();$('lgv').querySelector('button').focus()}
+  catch(e){if(form===f)fail('That picture can’t be used. Choose a PNG or JPG.')}finally{URL.revokeObjectURL(u)}}
 async function makePdf(i,c){
   const[,ttf]=await Promise.all([loadPdf(),pdfFonts()]);const P=new jspdf.jsPDF({unit:'pt',format:'a4',compress:true}),L=48,R=547,INK='#16243c',GREY='#5b6469',SOFT='#52637d';
   ['normal','bold'].forEach((w,k)=>{P.addFileToVFS(w+'.ttf',ttf[k]);P.addFont(w+'.ttf','AppFont',w)});
@@ -865,11 +877,13 @@ async function makePdf(i,c){
   const para=(s,x,w,z=10,o={})=>{for(const l of wrap(s,w,z,o.b)){need(z*1.4);T(l,x,y,z,o);y+=z*1.4}};
   const need=h=>{if(y+h>790){P.addPage();y=60;return true}};
   const S=sums(lines),paid=Math.min(S.total,invPaid(i)),any=lines.some(taxed),nt=gstNote(lines,fr.gst),ICE='#e9f1fa',W=595;
+  // the logo sits on white above the band
+  const lg=logoOf(i);let o=0;if(lg){const q=P.getImageProperties(lg),k=Math.min(170/q.width,54/q.height);P.addImage(lg,q.fileType,L,20,q.width*k,q.height*k);o=20+q.height*k+14}
   // band: what it is, how much, by when
-  P.setFillColor(ICE);P.rect(0,0,W,132,'F');T(titleOf(lines,i),L,68,32,{b:1});T(i.number,L,94,13,{color:SOFT});
-  T(i.quote?'Total':'Amount due',R,46,10,{right:1,color:SOFT});T(money(S.total-paid)+' AUD',R,74,23,{b:1,right:1});if(i.due)T((i.quote?'Valid until ':'Due ')+longD(i.due),R,94,11,{right:1,color:SOFT});
+  P.setFillColor(ICE);P.rect(0,o,W,132,'F');T(titleOf(lines,i),L,o+68,32,{b:1});T(i.number,L,o+94,13,{color:SOFT});
+  T(i.quote?'Total':'Amount due',R,o+46,10,{right:1,color:SOFT});T(money(S.total-paid)+' AUD',R,o+74,23,{b:1,right:1});if(i.due)T((i.quote?'Valid until ':'Due ')+longD(i.due),R,o+94,11,{right:1,color:SOFT});
   // who, to whom, details
-  y=164;const y0=y;let bot=y;
+  y=o+164;const y0=y;let bot=y;
   const col=(x,w,h,name,rs)=>{y=y0;T(h,x,y,10,{color:SOFT});y+=17;if(name)para(name,x,w,11.5,{b:1});for(const t of rs)if(t)para(t,x,w,10);bot=Math.max(bot,y)};
   col(L,160,'From',fr.name,[fr.abn&&'ABN '+fr.abn,fr.address||fr.contact,fr.email,fr.phone]);
   col(222,150,i.quote?'Quote for':'Bill to',to.name,[to.address,to.email,to.phone,to.abn&&'ABN '+to.abn]);
@@ -879,9 +893,9 @@ async function makePdf(i,c){
   const rows=rowsOf(i,lines),trv=rows.some(k=>k.travel),xs=[R-8];if(any)xs.unshift(R-88);if(trv)xs.unshift(xs[0]-(any?66:88));xs.unshift(xs[0]-(trv||any?62:92));xs.unshift(xs[0]-72);
   const names=['Quantity / hours','Unit price',...(trv?['Travel']:[]),...(any?['GST']:[]),'Amount'],dw=xs[0]-60-L-8;
   const head=()=>{P.setFillColor(GREY);P.rect(L,y,R-L,34,'F');const w={b:1,color:'#ffffff'};T('Description',L+8,y+21,9.5,w);names.forEach((t,k)=>{const two=k===0?['Quantity /','hours']:t==='Travel'||t==='GST'?[t]:[t,'(AUD)'];two.forEach((q,m)=>T(q,xs[k],y+(two.length>1?15+m*12:21),9.5,{...w,right:1}))});y+=34};head();
-  for(const l of rows){const hd=wrap(l.head,dw,10.5,1),sb=l.sub.flatMap(t=>wrap(t,dw,9.5)),h=hd.length*14+sb.length*13+16;if(need(h))head();
+  for(const l of rows){const hd=wrap(l.head,dw,10.5,1),sb=l.sub.flatMap(t=>t?wrap(t,dw,9.5):['']),h=hd.length*14+sb.length*13+16;if(need(h))head();
     let yy=y+18;const v=[l.qty,l.rate,...(trv?[l.travel?money(l.travel):'-']:[]),...(any?[l.free?'GST-free':money(l.gst)]:[]),money(l.amount)];v.forEach((t,k)=>T(t,xs[k],yy,10.5,{right:1,b:k===v.length-1}));
-    for(const t of hd){T(t,L+8,yy,10.5,{b:1});yy+=14}for(const t of sb){T(t,L+8,yy,9.5,{color:SOFT});yy+=13}y+=h;P.setDrawColor('#c3d4e8');P.setLineWidth(.7);P.line(L,y,R,y)}
+    for(const t of hd){T(t,L+8,yy,10.5,{b:1});yy+=14}for(const t of sb){if(yy>800){P.addPage();y=60;head();yy=y+18}T(t,L+8,yy,9.5,{color:SOFT});yy+=13}y=yy-2;P.setDrawColor('#c3d4e8');P.setLineWidth(.7);P.line(L,y,R,y)}
   // totals
   need(paid?150:110);y+=22;const tr=(a,b)=>{T(a,340,y,10.5,{color:SOFT});T(b,R-8,y,10.5,{right:1});y+=18};
   if(S.add)tr('Subtotal',money(S.sub));if(any)tr(S.add?'GST (10%)':'GST included',money(S.add+S.inc));
@@ -975,11 +989,11 @@ document.addEventListener('click',e=>{
   if(d.full){$('form').elements.amount.value=plain(+d.full);return}
   if(b.id==='toastUndo'){$('toast').hidden=true;undo?.();return}
   if('tab2'in d){if(d.tab2==='invoices'){invTab='inv';if(location.hash==='#invoices')render()}location.hash=d.tab2;return}
-  switch(d.do){case'howto':open('howto');break;case'nohome':lsSet('nohome','1');render();break;case'invite':invite(b);break;case'copyinv':copyInv();break;case'install':ask.prompt();ask.userChoice.then(()=>{ask=null;render()});break;case'copyto':copyTo(clients.find(k=>k.id===form.clientId).email);break;case'copy':sendCopy(b);break;case'google':withGoogle(b);break;case'copymsg':copyTo($('f-body').value);break;case'join':case'enter':login(d.do);break;case'hello':hello();break;case'home':location.hash='';break;case'signout':signOut();break;case'forgot':forgot();break;case'client':open('client');break;case'settings':open('client',c.id);break;case'work':case'pay':open(d.do,c.id);break;
+  switch(d.do){case'howto':open('howto');break;case'picklogo':$('logoF').click();break;case'rmlogo':$('f-logo').value='';showLogo();$('lgv').querySelector('button').focus();break;case'nohome':lsSet('nohome','1');render();break;case'invite':invite(b);break;case'copyinv':copyInv();break;case'install':ask.prompt();ask.userChoice.then(()=>{ask=null;render()});break;case'copyto':copyTo(clients.find(k=>k.id===form.clientId).email);break;case'copy':sendCopy(b);break;case'google':withGoogle(b);break;case'copymsg':copyTo($('f-body').value);break;case'join':case'enter':login(d.do);break;case'hello':hello();break;case'home':location.hash='';break;case'signout':signOut();break;case'forgot':forgot();break;case'client':open('client');break;case'settings':open('client',c.id);break;case'work':case'pay':open(d.do,c.id);break;
    case'biz':open('biz');break;case'exp':open('exp');break;case'trip':open('trip');break;case'matnew':open('matedit');break;case'matedit':open('matedit',undefined,form.id);break;case'newprice':open('price',undefined,form.id);break;case'additem':$('mis').insertAdjacentHTML('beforeend',matRow());sumItems();$('mis').lastElementChild.querySelector('select').focus();break;case'rmitem':b.closest('.mi').remove();sumItems();break;case'shift':open('shift');break;case'staff':open('staff');break;case'staffback':open('staff',undefined,undefined,undefined,{back:{type:'shift',vals:{v:values(),newId:form.newId,touched:form.touched}}});break;case'addstaff':$('srs').insertAdjacentHTML('beforeend',staffRow({id:uid(),name:'',rate:null}));$('srs').lastElementChild.querySelector('input').focus();break;case'taxnow':{const a=cents($('form').elements.amount.value);if(a)$('form').elements.tax.value=plain(Math.round(a/11));shape();break}case'invoice':c||clients.length===1?open('invoice',(c||clients[0]).id):open('pickc');break;
    case'bizback':open('biz',undefined,undefined,undefined,{back:{type:form.type,clientId:form.clientId,id:form.id,vals:form.type==='invoice'?{v:values(),newId:form.newId,lines:readQuo().map(({name,qty,price,free})=>({name,qty,price,free}))}:undefined}});break;
    case'mail':{const m=blocked(docOf(form.id));if(m)fail(m);else open('mail',form.clientId,form.id);break}case'nudge':open('mail',form.clientId,form.id,undefined,{remind:1});break;case'seen':markSeen();render();break;case'pushon':pushOn(b);break;case'pushoff':pushOff(b);break;
-   case'pdf':savePdf(b);break;case'view':open('view',form.clientId,form.id);showPdf();break;case'unview':open(docOf(form.id).quote?'quo':'inv',form.clientId,form.id);break;case'unsend':unsend(b);break;case'quote':open('quote',c?.id);break;case'editquo':open('quote',form.clientId,form.id);break;case'convert':convert(b);break;case'addquo':$('qis').insertAdjacentHTML('beforeend',quoRow());$('qis').lastElementChild.querySelector('input').focus();sum();break;case'rmquo':b.closest('[data-qi]').remove();sum();break;case'editinv':open('invoice',form.clientId,form.id);break;
+   case'pdf':savePdf(b);break;case'view':open('view',form.clientId,form.id);showPdf();break;case'unview':open(docOf(form.id).quote?'quo':'inv',form.clientId,form.id);break;case'unsend':unsend(b);break;case'quote':open('quote',c?.id);break;case'editquo':open('quote',form.clientId,form.id);break;case'convert':convert(b);break;case'addquo':$('qis').insertAdjacentHTML('beforeend',quoRow());$('qis').lastElementChild.querySelector('[data-qn]').focus();sum();break;case'rmquo':b.closest('[data-qi]').remove();sum();break;case'editinv':open('invoice',form.clientId,form.id);break;
    case'paid':$('how').hidden=false;$('how').scrollIntoView({block:'nearest'});$('how').querySelector('button').focus({preventScroll:true});break;case'payinv':{const i=invoices.find(k=>k.id===form.id);open('pay',i.client,undefined,undefined,{invoice:i.id,amount:i.sentDate?null:dueLeft(i)});break}
    case'export':loadLib().catch(()=>{});open('export',c?.id);break;case'cancel':close();break;case'delete':remove(b);break;case'rmcf':b.parentNode.remove();break;case'rmstaff':b.closest('[data-sr]').remove();break;
    case'addcf':$('cfs').insertAdjacentHTML('beforeend',cfRow({id:uid(),label:''}));$('cfs').lastElementChild.firstElementChild.focus()}});
@@ -989,8 +1003,8 @@ const reSum=()=>{const s=$('form').elements.summary;if(s&&s.value===form.autoSum
 $('form').addEventListener('submit',e=>{e.preventDefault();if(!$('save').disabled)submit()});
 // tapping a suggestion keeps the keyboard open
 $('form').addEventListener('mousedown',e=>{if(e.target.closest('[data-sug]'))e.preventDefault()});
-$('form').addEventListener('change',e=>{if(e.target.matches('[data-k]'))e.target.closest('[data-sr]').querySelector('[data-ab]').hidden=e.target.value!=='abn';if(e.target.matches('[data-un]'))sumItems()});
-$('form').addEventListener('input',e=>{if(e.target.matches('textarea.gr')){grow(e.target);suggest(e.target)}const tk=e.target.dataset.t;if(tk){const h=$('h-'+tk).value;$('f-'+tk).value=h?h+':'+$('m-'+tk).value:'';endFollows(tk)}
+$('form').addEventListener('change',e=>{if(e.target.id==='logoF'){const k=e.target.files[0];e.target.value='';if(k)readLogo(k);return}if(e.target.matches('[data-k]'))e.target.closest('[data-sr]').querySelector('[data-ab]').hidden=e.target.value!=='abn';if(e.target.matches('[data-un]'))sumItems()});
+$('form').addEventListener('input',e=>{if(e.target.matches('textarea.gr')){grow(e.target);if(e.target.id==='f-description')suggest(e.target)}const tk=e.target.dataset.t;if(tk){const h=$('h-'+tk).value;$('f-'+tk).value=h?h+':'+$('m-'+tk).value:'';endFollows(tk)}
   if(form&&['date','time'].includes(tk||e.target.name))form.touched=true;
   const n=e.target.name,F=$('form').elements;
   if(form?.type==='shift'&&n==='chargeRate')form.autoCr=false;
