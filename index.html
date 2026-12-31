@@ -68,6 +68,8 @@ nav [aria-current=page]{color:var(--link);font-weight:700}nav [aria-current=page
 dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(520px,100%);max-width:100%;max-height:94dvh;margin:auto auto 0;border-radius:26px 26px 0 0;overflow-y:auto}
 @media(min-width:600px){dialog{margin:auto;border-radius:26px}}
 dialog::backdrop{background:#0a1428a6}
+/* while the keyboard is up, the sheet sits above it */
+html.kb dialog{margin-bottom:var(--kb);max-height:var(--vvh)}html.kb body{padding-bottom:var(--kb)}
 form{padding:20px 16px 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}form h2{font-size:24px}#pv{overflow-x:auto;display:grid;gap:12px;justify-items:start}#pv canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:zoom-in}#pv.big2 canvas{width:230%;cursor:zoom-out}.lb{font-weight:400;font-size:14px;color:var(--soft);margin-left:4px}.rq{color:light-dark(#b3261e,#ffb4ab);font-weight:700}#dt:focus{outline:0}#form>.hd:first-child{position:sticky;top:0;z-index:3;background:var(--card);margin:-20px -16px -6px;padding:20px 16px 6px}#form>.hd:first-child .link{flex:none;padding-inline:0}#dt{min-width:0;overflow-wrap:anywhere}
 label,.fl{display:block;font-weight:500;font-size:16px}
 .f{display:block;width:100%;height:48px;margin-top:5px;padding:0 12px;font-size:16px;font-weight:400;border:1.5px solid var(--line);border-radius:14px;background:var(--field);-webkit-appearance:none;appearance:none;text-align:left}
@@ -1015,6 +1017,19 @@ $('form').addEventListener('input',e=>{if(e.target.matches('textarea.gr')){grow(
   if(form?.type==='quote'&&['date','client'].includes(n)&&F.number.value===form.auto){const k=clients.find(k=>k.id===(form.clientId||F.client?.value));if(k&&F.date.value)F.number.value=form.auto=quoNum(k,F.date.value,form.id)}
   if(form?.type==='work'&&n==='sale')form.gst=F.sale.value==='free'?'free':form.tax;
   shape();sum()});
+// the iPhone keyboard covers the bottom of the screen without resizing the page, so the field being typed in is moved above it
+const typing=e=>!!e?.matches?.('textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit])');
+function keepSeen(){const e=document.activeElement,v=window.visualViewport,root=document.documentElement;
+  const kb=typing(e)&&v&&v.scale<1.05?Math.max(0,Math.round(innerHeight-v.height-v.offsetTop)):0;
+  root.classList.toggle('kb',kb>80);if(kb>80){root.style.setProperty('--kb',kb+'px');root.style.setProperty('--vvh',Math.round(v.height-8)+'px')}
+  if(!typing(e))return;
+  const b=e.getBoundingClientRect(),d=e.closest('dialog'),o=d?.getBoundingClientRect(),top=Math.max(v?.offsetTop||0,o?o.top:0),end=Math.min(v?v.offsetTop+v.height:innerHeight,o?o.bottom:innerHeight);
+  // room is left for the label above and the next line below
+  if(b.top<top+44||b.bottom>end-24)e.scrollIntoView({block:b.height>end-top-90?'nearest':'center'})}
+let seenT=[];const seeSoon=()=>{seenT.forEach(clearTimeout);seenT=[60,350,700].map(t=>setTimeout(keepSeen,t))};
+document.addEventListener('focusin',seeSoon);document.addEventListener('focusout',seeSoon);
+document.addEventListener('input',e=>{if(typing(e.target))requestAnimationFrame(keepSeen)});
+window.visualViewport?.addEventListener('resize',seeSoon);
 document.addEventListener('input',e=>{if(e.target.id==='mfind'){const q=e.target.value.trim().toLowerCase();for(const k of document.querySelectorAll('[data-find]'))k.hidden=!k.dataset.find.includes(q)}});
 $('dlg').addEventListener('close',()=>{if(!$('dlg').open)form=null});
 addEventListener('hashchange',()=>{if($('dlg').open)close();render();scrollTo(0,0)});
